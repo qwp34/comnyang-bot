@@ -1,0 +1,10 @@
+{
+  "id": "event-id",
+  "name": "행사 이름",
+  "aliases": ["별칭1", "별칭2"],
+  "when": "언제쯤 하는지",
+  "owner": "담당 직책",
+  "budget": { "total": 0, "items": [ { "name": "", "qty": 0, "unit": "개", "cost": 0 } ] },
+  "checklist": ["D-N 할 일"],
+  "handover": ["연도: 다음 학생회에게 남기는 메모"]
+}
