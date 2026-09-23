@@ -18,7 +18,7 @@ export function greeting() {
   return [
     `${team} 잘 부탁한다냥~ 🐱`,
     `나는 ${o.year || "올해"} 컴퓨터공학부 학생회 행사 진행을 도울 컴냥이다냥.`,
-    "행사 날짜만 알려주면 회의 언제 할지, 부서별로 뭘 해야 하는지 매일 아침 알려줄게냥!",
+    "회의 언제 할지 물어보고, 작년 안건 챙겨주고, 행사 때 응원하는 게 내 일이다냥!",
     "",
     "먼저 조직도부터 알려달라냥! 한 줄에 하나씩:",
     "  /조직 학회장 홍길동",
@@ -53,16 +53,47 @@ export function orgCommand(args) {
       } else merged.push(`• ${r}: ${n || "-"}`);
     }
     lines.length = 0; lines.push(...merged);
-    return `🏛 ${o.year || ""} ${o.name || "학생회"} 조직도\n` + lines.join("\n") + "\n\n수정: /조직 <직책> <이름>";
+    lines.push("", "직책 추가/삭제: /조직 추가 문화차장 · /조직 삭제 정보부장", "부서 이름 변경: /부서 기획부 문화부");
+    return `🏛 ${o.year || ""} ${o.name || "학생회"} 조직도\n` + lines.join("\n") + "\n수정: /조직 <직책> <이름>";
   }
   const [role, ...rest] = args; const name = rest.join(" ");
+  // /조직 추가 문화부장  |  /조직 삭제 정보부장
+  if (role === "추가") {
+    if (!name) return "형식: /조직 추가 <직책>  예) /조직 추가 문화차장";
+    if (name in o.roles) return `${name}은 이미 있다냥`;
+    o.roles[name] = ""; saveOrg(o);
+    return `✅ 직책 '${name}' 추가했다냥. 이름은 /조직 ${name} 홍길동`;
+  }
+  if (role === "삭제") {
+    if (!(name in o.roles)) return `'${name}' 직책이 없다냥`;
+    delete o.roles[name]; saveOrg(o);
+    return `🗑 직책 '${name}' 없앴다냥`;
+  }
   if (role === "완료") {
     o.orgDone = true; saveOrg(o);
     const filled = Object.entries(o.roles).filter(([, n]) => n).map(([r, n]) => `${r} ${n}`).join(", ");
-    return `🏛 조직도 등록 끝! (${filled || "아직 비어있음"})\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\n그 뒤로는 행사마다 회의 언제 할지 내가 먼저 물어보겠다냥 🐾`;
+    return `🏛 조직도 등록 끝! (${filled || "아직 비어있음"})\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\n그 뒤로는 행사마다 회의 언제 할지 내가 먼저 물어보겠다냥 🐾 (매일 잔소리는 안 한다냥)`;
   }
   if (!(role in o.roles)) return `'${role}' 직책이 없다냥. 가능: ${Object.keys(o.roles).join(", ")}`;
   if (!name) return `형식: /조직 ${role} <이름>`;
   o.roles[role] = name; saveOrg(o);
   return `✅ ${role} = ${name} 등록했다냥!`;
+}
+
+/** /부서 기획부 문화부 — 모든 행사 할 일의 부서명을 바꾸고 조직도 직책도 따라 바꿈 */
+export function renameDept(from, to, loadEvents, saveEvent) {
+  if (!from || !to) return "형식: /부서 <기존 부서> <새 부서>  예) /부서 기획부 문화부";
+  let n = 0;
+  for (const e of loadEvents()) {
+    let changed = false;
+    for (const t of e.tasks || []) if (t.dept === from) { t.dept = to; changed = true; n++; }
+    if (changed) saveEvent(e);
+  }
+  const o = loadOrg();
+  const stem = (s) => s.replace(/부$/, "");
+  for (const r of Object.keys(o.roles)) {
+    if (r.startsWith(stem(from))) { const nr = r.replace(stem(from), stem(to)); o.roles[nr] = o.roles[r]; delete o.roles[r]; }
+  }
+  saveOrg(o);
+  return `🔁 '${from}' → '${to}' 바꿨다냥 (할 일 ${n}개, 조직도 직책 포함)`;
 }

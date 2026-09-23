@@ -1,19 +1,18 @@
-import { loadEvents, findEvent, loadSchedule, loadBudget, saveEvent } from "./data.js";
-import { upcoming, markDone, groupByDept, formatAgenda, addMeeting, confirmEvent, getSchedule, dLabel, fmt, effectiveDate } from "./tasks.js";
+import { loadEvents, findEvent, matchEvent, loadSchedule, loadBudget, saveEvent } from "./data.js";
+import { formatAgenda, addMeeting, confirmEvent, getSchedule, checklist, fmt } from "./tasks.js";
 import { loadOrg, greeting, setup, orgCommand, renameDept } from "./org.js";
 
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
 const won = (n) => n.toLocaleString("ko-KR") + "원";
 
 const HELP = [
-  "🐱 컴냥봇 명령어 (행사 이름 자리엔 OT·새터·개총·엠티·체전 등)",
-  "/개총 — 브리핑 + 그 행사 명령 메뉴",
-  "/개총 2027-03-11, 장소 — 행사 날짜·장소 확정 (미정이면 미정)",
-  "/개총 회의 2027-02-12 — 회의 날짜 등록 (여러 번 가능)",
-  "/회의 2027-02-12 OT 개총 — 여러 행사 회의를 같은 날에",
-  "/개총 회의 안건 · /개총 회의 안건 추가 : 내용",
-  "/개총 할일 · /개총 완료 3",
-  "/할일 — 2주 내 전체 할 일 / /할일 홍보부",
+  "🐱 컴냥봇 명령어 (행사 이름: OT 새터 1학기 개총 체전 엠티 2학기 종총 …  → /행사)",
+  "/1학기 개총 — 브리핑 + 그 행사 명령 메뉴",
+  "/1학기 개총 2027-03-11, 장소 — 날짜·장소 확정 (미정이면 미정)",
+  "/1학기 개총 회의 2027-02-12 — 회의 날짜 등록 (여러 번 가능)",
+  "/회의 2027-02-12 OT 1학기 개총 — 여러 행사 회의를 같은 날에",
+  "/1학기 개총 회의 안건 · … 안건 추가 : 내용",
+  "/1학기 개총 할일 — 챙길 것 한 번에",
   "/일정 — 올해 등록된 행사·회의",
   "/조직 — 조직도 · /조직 추가 문화차장 · /조직 삭제 정보부장",
   "/부서 기획부 문화부 — 부서 이름 바뀌면 (할 일까지 같이 바뀜)",
@@ -44,18 +43,12 @@ export function handle(text) {
     return rows.length ? "📅 올해 일정\n" + rows.join("\n") : "등록된 일정이 없다냥. /OT 2027-02-10, 409호 처럼 알려달라냥";
   }
 
-  if (cmd === "할일" || cmd === "리마인더") {
-    let list = upcoming(14);
-    if (arg) list = list.filter((x) => x.dept === arg || x.dept?.startsWith(arg));
-    if (!list.length) return "2주 안에 할 일이 없다냥 😺 (행사 날짜 확정되면 생긴다냥)";
-    return `📋 2주 내 할 일${arg ? " — " + arg : ""}\n` + groupByDept(list, true);
-  }
-
   // /회의 2027-02-12 OT 개총
   if (cmd === "회의") {
     const date = rest.find(isDate);
-    const events = rest.filter((x) => !isDate(x)).map(findEvent).filter(Boolean);
-    if (!date || !events.length) return "형식: /회의 YYYY-MM-DD 행사1 행사2 … 예) /회의 2027-02-12 OT 개총";
+    let toks = rest.filter((x) => !isDate(x)); const events = [];
+    while (toks.length) { const mm = matchEvent(toks); if (!mm || !mm.event) { toks.shift(); continue; } events.push(mm.event); toks = toks.slice(mm.used); }
+    if (!date || !events.length) return "형식: /회의 YYYY-MM-DD 행사1 행사2 … 예) /회의 2027-02-12 OT 1학기 개총";
     return addMeeting(events, date);
   }
 
@@ -65,11 +58,17 @@ export function handle(text) {
     return [`💰 ${b.year} 사업 예산안 (이월금 ${won(b.carryover)})`, ...b.items.map((i) => `• [${i.semester}학기] ${i.name} ${won(i.budget)}`), `합계 ${won(total)}`].join("\n");
   }
 
-  // ---- 행사 우선 문법 ----
-  const e = findEvent(cmd);
-  if (!e) return `'${cmd}'는 모르는 명령이다냥. / 치면 도움말, /행사 치면 행사 목록!`;
-  if (!rest.length) return eventBrief(e, cmd);
-  return eventSub(e, rest, cmd);
+  // ---- 행사 우선 문법 (행사 이름은 최대 3단어) ----
+  const tokens = text.split(/\s+/);
+  const m = matchEvent(tokens);
+  if (!m) return `'${cmd}'는 모르는 명령이다냥. / 치면 도움말, /행사 치면 행사 목록!`;
+  if (m.candidates) {
+    const names = m.candidates.map((id) => loadEvents().find((e) => e.id === id)).filter(Boolean);
+    return `어느 거냥? 👉 ` + names.map((e) => `/${e.short}`).join(" · ");
+  }
+  const e = m.event, alias = e.short, sub = tokens.slice(m.used);
+  if (!sub.length) return eventBrief(e, alias);
+  return eventSub(e, sub, alias);
 }
 
 function eventBrief(e, alias) {
@@ -88,21 +87,14 @@ function eventBrief(e, alias) {
     `/${alias} YYYY-MM-DD, 장소 — 날짜·장소 확정`,
     `/${alias} 회의 YYYY-MM-DD — 회의 날짜 등록`,
     `/${alias} 회의 안건 — 회의에서 정할 것 / 안건 추가 : 내용`,
-    `/${alias} 할일 — 부서별 할 일 / /${alias} 완료 3`,
+    `/${alias} 할일 — 챙길 것 한 번에`,
     `/${alias} 인수인계 · /${alias} 구매 · /${alias} 예산`);
   return lines.join("\n");
 }
 
 function taskList(e) {
-  const order = ["다같이", "학회장", "부학회장", "대의원", "사무부", "기획부", "홍보부", "체육부", "여학우부장", "정보부", "복지부"];
-  const by = {};
-  e.tasks.forEach((t, i) => { if (t.kind !== "meeting") (by[t.dept || "공통"] ||= []).push({ ...t, n: i + 1 }); });
-  const lines = [`📋 ${e.name} 할 일`];
-  for (const d of Object.keys(by).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99)) {
-    lines.push(`${d} 할일:`);
-    for (const t of by[d]) lines.push(`  (${t.n}) ${dLabel(t.offset)} ${t.task}`);
-  }
-  return lines.join("\n");
+  return `📋 ${e.name} 챙길 것
+` + checklist(e);
 }
 
 function eventSub(e, rest, alias) {
@@ -127,7 +119,6 @@ function eventSub(e, rest, alias) {
     return formatAgenda(e, "📝 ");
   }
   if (sub === "할일") return taskList(e);
-  if (sub === "완료") return markDone(e.id, parseInt(rest[1], 10), findEvent);
   if (sub === "인수인계") return `📝 ${e.name} 인수인계\n` + (e.handover || []).map((h) => `• ${h}`).join("\n");
   if (sub === "구매") return e.purchases?.length ? `🛒 ${e.name} 구매 리스트\n` + e.purchases.map((p) => `• ${p.name}${p.qty ? ` ${p.qty}${p.unit || ""}` : ""}${p.cost ? ` (${won(p.cost)})` : ""}${p.source ? ` [${p.source}]` : ""}`).join("\n") : `${e.name} 구매 리스트는 아직 없다냥`;
   if (sub === "예산") {

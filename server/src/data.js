@@ -11,11 +11,35 @@ export function loadEvents() {
     .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
 }
 
+const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, "");
 export function findEvent(query) {
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   return loadEvents().find(
-    (e) => e.id === q || e.name.toLowerCase() === q || (e.aliases || []).some((a) => a.toLowerCase() === q)
+    (e) => e.id === q || norm(e.name) === q || (e.aliases || []).some((a) => norm(a) === q)
   );
+}
+
+/** "개총" 처럼 1·2학기가 겹치는 이름 → 후보 id 배열 */
+export function ambiguous(query) {
+  try {
+    const m = JSON.parse(readFileSync(join(ROOT, "ambiguous.json"), "utf8"));
+    return m[norm(query)] || null;
+  } catch { return null; }
+}
+
+/**
+ * 토큰 배열 앞에서 행사 이름을 최대 3단어까지 매칭.
+ * 반환: { event, used } | { candidates, used } | null
+ */
+export function matchEvent(tokens) {
+  for (let n = Math.min(3, tokens.length); n >= 1; n--) {
+    const q = tokens.slice(0, n).join(" ");
+    const e = findEvent(q);
+    if (e) return { event: e, used: n };
+    const c = ambiguous(q);
+    if (c) return { candidates: c, used: n };
+  }
+  return null;
 }
 
 export function loadSchedule() {

@@ -1,0 +1,26 @@
+{
+  "개총": [
+    "opening-1",
+    "opening-2"
+  ],
+  "개강총회": [
+    "opening-1",
+    "opening-2"
+  ],
+  "종총": [
+    "closing-1",
+    "closing-2"
+  ],
+  "종강총회": [
+    "closing-1",
+    "closing-2"
+  ],
+  "간식": [
+    "snack-1",
+    "snack-2"
+  ],
+  "간식행사": [
+    "snack-1",
+    "snack-2"
+  ]
+}

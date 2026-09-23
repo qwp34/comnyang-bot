@@ -4,15 +4,12 @@ import { fileURLToPath } from "node:url";
 import { loadEvents, loadSchedule, saveSchedule } from "./data.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
-const DONE = join(ROOT, "done.json");
 
 export const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (dateStr, n) => { const d = new Date(dateStr + "T00:00:00"); d.setDate(d.getDate() + n); return d; };
 export const dLabel = (o) => (o === 0 ? "D-Day" : o < 0 ? `D${o}` : `D+${o}`);
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
 
-export function loadDone() { try { return JSON.parse(readFileSync(DONE, "utf8")); } catch { return {}; } }
-export function saveDone(d) { writeFileSync(DONE, JSON.stringify(d, null, 2)); }
 
 /** schedule.json 항목 찾기/만들기: { event, date|null, place, estimated, meetings[] } */
 export function getSchedule(eventId, create = false) {
@@ -40,7 +37,6 @@ export function effectiveDate(e, s, today) {
 
 /** 모든 할 일(날짜 붙은). 확정 전 행사는 '회의 언제' 프롬프트만 */
 export function allTasks(today = fmt(new Date())) {
-  const done = loadDone();
   const sched = Object.fromEntries(loadSchedule().map((s) => [s.event, s]));
   const out = [];
   for (const e of loadEvents()) {
@@ -49,23 +45,14 @@ export function allTasks(today = fmt(new Date())) {
     if (!ed || !e.tasks) continue;
     e.tasks.forEach((t, i) => {
       if (t.kind === "meeting") {
-        if (s?.meetings?.length) return;         // 회의 잡혔으면 안 물어봄
-      } else if (ed.estimated) return;           // 확정 전엔 일반 할 일 안 냄
+        if (s?.meetings?.length || s?.date) return; // 회의 잡혔거나 날짜 확정이면 안 물어봄
+      } else if (ed.estimated) return;              // 확정 전엔 일반 할 일 안 냄
       const key = `${e.id}:${ed.date}:${i}`;
       out.push({ key, event: e.name, short: e.short, eventId: e.id, eventDate: ed.date, estimated: ed.estimated,
-        offset: t.offset, task: t.task, dept: t.dept, kind: t.kind, due: fmt(addDays(ed.date, t.offset)), done: !!done[key], idx: i });
+        offset: t.offset, task: t.task, dept: t.dept, kind: t.kind, due: fmt(addDays(ed.date, t.offset)), idx: i });
     });
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));
-}
-
-export function groupByDept(list, showDate = false) {
-  const order = ["다같이", "학회장", "부학회장", "대의원", "사무부", "기획부", "홍보부", "체육부", "여학우부장", "정보부", "복지부"];
-  const by = {};
-  for (const x of list) (by[x.dept || "공통"] ||= []).push(x);
-  const keys = Object.keys(by).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
-  return keys.map((d) => `${d} 할일:\n` + by[d].map((x) =>
-    `  ☐ [${x.event} ${dLabel(x.offset)} (${x.idx + 1})] ${x.task}${showDate ? ` (${x.due})` : ""}`).join("\n")).join("\n");
 }
 
 /** 오늘 회의인 행사들 */
@@ -78,56 +65,53 @@ export function formatAgenda(e, prefix = "") {
   return [`${prefix}${e.name} 회의 안건`, ...(e.agenda || []).map((a, i) => `  ${i + 1}. ${a}`)].join("\n");
 }
 
-export function formatMeetingDay(events) {
-  const names = events.map((e) => e.name).join("·");
-  const parts = [`📝 오늘 ${names} 회의날인 거 알고 있냥? 🐱`];
-  for (const e of events) parts.push(formatAgenda(e, "▶ "));
-  parts.push("", "회의 끝나면 이렇게 알려달라냥 (장소 미정이면 미정):");
-  for (const e of events) parts.push(`  /${e.short} YYYY-MM-DD, 장소`);
-  parts.push("추가 안건은 /행사 회의 안건 추가 : 내용");
-  return parts.join("\n");
+export function formatMeetingDay(e) {
+  return [
+    `오늘 ${e.short} 회의하는 날이네! 🐱 맨땅에 헤딩하지 말라고 작년 안건 가져왔다냥~ 참고해서 알차게 회의하고 오라냥!`,
+    "",
+    `📄 [작년 ${e.short} 안건 요약]`,
+    ...(e.agenda || []).map((a, i) => `${i + 1}. ${a}`),
+    "",
+    `행사 날짜랑 장소 정해지면 잊지 말고 등록해주기냥!`,
+    `👉 /${e.short} YYYY-MM-DD, 장소 (장소 미정이면 미정)`,
+  ].join("\n");
 }
 
-export function formatReminder(today = fmt(new Date())) {
-  const t = allTasks(today).filter((x) => !x.done);
-  const meetingPrompts = t.filter((x) => x.kind === "meeting" && x.due <= today);
-  const rest = t.filter((x) => x.kind !== "meeting");
-  const overdue = rest.filter((x) => x.due < today);
-  const todays = rest.filter((x) => x.due === today);
-  const soon = rest.filter((x) => x.due > today && x.due <= fmt(addDays(today, 3)));
-  const meetings = meetingsToday(today);
-  if (!meetingPrompts.length && !overdue.length && !todays.length && !soon.length && !meetings.length) return null;
+const kdate = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 
+/** 행사 당일 필수 미션: offset 0 태스크(진행 제외) + 고정 멘트 */
+function missions(e) {
+  const day = (e.tasks || []).filter((t) => t.offset === 0 && t.kind !== "meeting" && !/진행$/.test(t.task)).map((t) => `* ${t.task}`);
+  return [...day, "* 결제할 때 영수증 절대 사수!! (나중에 피눈물 흘린다냥)", "* 행사 무사히 끝나면 푹 쉬고 인스타 게시물 올리기"].join("\n");
+}
+
+/** 아침 메시지: ① 회의 찌르기(1회) ② 회의날 안건 ③ 행사 당일 미션. 그 외엔 조용히. */
+export function formatReminder(today = fmt(new Date())) {
   const msgs = [];
-  for (const e of meetings.length ? [meetings] : []) msgs.push(formatMeetingDay(e));
-  for (const x of meetingPrompts) msgs.push(`[${x.event} ${dLabel(x.offset)}${x.estimated ? " (예상)" : ""}]\n${x.task}\n(→ /${x.short} 회의 YYYY-MM-DD)`);
-  if (overdue.length || todays.length || soon.length) {
-    const parts = [`🐱 ${today} 컴냥 리마인더`];
-    if (overdue.length) parts.push("⚠️ 밀린 일", groupByDept(overdue, true));
-    if (todays.length) parts.push("📌 오늘", groupByDept(todays, false));
-    if (soon.length) parts.push("👀 3일 내", groupByDept(soon, true));
-    parts.push("완료하면 /행사 완료 <번호>");
-    msgs.push(parts.join("\n"));
+  for (const e of meetingsToday(today)) msgs.push(formatMeetingDay(e));
+
+  for (const x of allTasks(today).filter((x) => x.kind === "meeting" && x.due === today))
+    msgs.push(`슬슬 ${x.short} 준비할 때가 온 것 같다냥! 🐾 첫 회의 날짜 정해지면 나한테 쓱 알려주라냥~\n👉 /${x.short} 회의 YYYY-MM-DD`);
+
+  for (const s of loadSchedule()) {
+    if (s.date !== today) continue;
+    const e = loadEvents().find((e) => e.id === s.event); if (!e) continue;
+    msgs.push([
+      `드디어 오늘이 ${e.short} D-Day다냥!! 🔥 다들 준비하느라 너무너무 고생 많았다냥.`,
+      `현장 가면 엄청 정신없겠지만, 딱 이것만 잊지 말아주라냥! 📋`,
+      "",
+      missions(e),
+      "",
+      `다들 오늘 텐션 올려서 재밌게 진행하고 오라냥! 아, 그리고 뭣보다 다들 간 건강 잘 챙기고 무사 귀환해라냥 ㅎㅎ 🍻🐾`,
+    ].join("\n"));
   }
   return msgs;
 }
 
-export function upcoming(days = 14, today = fmt(new Date())) {
-  const end = fmt(addDays(today, days));
-  return allTasks(today).filter((x) => !x.done && x.kind !== "meeting" && x.due <= end);
-}
-
-export function markDone(eventQuery, idx, findEvent) {
-  const e = findEvent(eventQuery);
-  if (!e) return `'${eventQuery}' 행사를 못 찾겠다냥 😿`;
-  const s = getSchedule(e.id);
-  if (!s?.date) return `${e.name} 날짜가 아직 확정 안 됐다냥 (→ /${e.short} YYYY-MM-DD, 장소)`;
-  const t = e.tasks?.[idx - 1];
-  if (!t) return `${e.name} 할 일 ${idx}번이 없다냥`;
-  const done = loadDone();
-  done[`${e.id}:${s.date}:${idx - 1}`] = new Date().toISOString();
-  saveDone(done);
-  return `✅ [${e.name}] ${t.task} — 완료했다냥!`;
+/** 날짜 확정 시 한 번에 주는 할 일 묶음 (날짜·부서 헤더 없이) */
+export function checklist(e) {
+  const items = (e.tasks || []).filter((t) => t.kind !== "meeting").sort((a, b) => a.offset - b.offset);
+  return items.map((t) => `• ${t.task}`).join("\n");
 }
 
 /** 회의 날짜 등록 (여러 행사 동시 가능) */
@@ -137,13 +121,13 @@ export function addMeeting(events, date) {
     if (!s.meetings.includes(date)) s.meetings.push(date);
     updateSchedule(e.id, { meetings: s.meetings.sort() });
   }
-  const names = events.map((e) => e.name).join("·");
-  return `📅 ${names} 회의 ${date} 등록했다냥! 그날 아침에 안건 알려주겠다냥 🐾\n미리 보려면 /${events[0].short} 회의 안건`;
+  const names = events.map((e) => e.short).join("·");
+  return `오케이! ${kdate(date)} ${names} 회의 적어뒀다냥 📅 그날 아침에 작년 안건 들고 오겠다냥~ 🐾`;
 }
 
 /** 행사 날짜·장소 확정 */
 export function confirmEvent(e, date, place) {
   updateSchedule(e.id, { date, place: place || "미정" });
-  const first = Math.min(...e.tasks.filter((t) => t.kind !== "meeting").map((t) => t.offset));
-  return `✅ ${e.name} ${date} @ ${place || "미정"} 확정했다냥!\n이제 D${first}부터 부서별 할 일을 아침마다 알려주겠다냥 🐾 (미리 보기: /${e.short} 할일)`;
+  const where = place && place !== "미정" ? ` (${place})` : "";
+  return `오예! ${kdate(date)} ${e.short}${where} 캘린더에 딱 박아뒀다냥! 🎉 회의하면서 역할 분담은 다들 잘 정했겠지? 준비 과정이 쪼금 힘들어도 서로서로 의지하면서 잘 해보자냥! 냥이가 뒤에서 팍팍 응원한다냥~ 🐾\n(챙길 거 한 번에 보려면 /${e.short} 할일)`;
 }
