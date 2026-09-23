@@ -1,6 +1,6 @@
 import { loadEvents, findEvent, loadSchedule, loadBudget, saveEvent } from "./data.js";
 import { upcoming, markDone, groupByDept, formatAgenda, addMeeting, confirmEvent, getSchedule, dLabel, fmt, effectiveDate } from "./tasks.js";
-import { loadOrg, greeting, setup, orgCommand } from "./org.js";
+import { loadOrg, greeting, setup, orgCommand, renameDept } from "./org.js";
 
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
 const won = (n) => n.toLocaleString("ko-KR") + "원";
@@ -15,7 +15,9 @@ const HELP = [
   "/개총 할일 · /개총 완료 3",
   "/할일 — 2주 내 전체 할 일 / /할일 홍보부",
   "/일정 — 올해 등록된 행사·회의",
-  "/행사 — 행사 목록 · /조직 — 조직도 · /조직 완료",
+  "/조직 — 조직도 · /조직 추가 문화차장 · /조직 삭제 정보부장",
+  "/부서 기획부 문화부 — 부서 이름 바뀌면 (할 일까지 같이 바뀜)",
+  "/행사 — 행사 목록",
 ].join("\n");
 
 export function handle(text) {
@@ -25,6 +27,7 @@ export function handle(text) {
   if (!cmd) return loadOrg().setupDone ? HELP : "아직 준비가 안 됐다냥! 먼저 /시작 <연도> <학생회 이름> 으로 알려달라냥 🐾";
   if (cmd === "시작") return setup(rest);
   if (cmd === "조직") return orgCommand(rest);
+  if (cmd === "부서") return renameDept(rest[0], rest[1], loadEvents, saveEvent);
   if (cmd === "인사" || cmd === "도움말") return loadOrg().setupDone ? HELP : greeting();
 
   if (cmd === "행사") return "📋 행사 목록 (짧은 이름으로 부르면 된다냥)\n" + loadEvents().map((e) => `• /${e.short} — ${e.name} (${e.when})`).join("\n");

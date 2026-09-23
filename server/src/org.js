@@ -22,8 +22,9 @@ export function greeting() {
     "",
     "먼저 조직도부터 알려달라냥! 한 줄에 하나씩:",
     "  /조직 학회장 홍길동",
-    "  /조직 사무부 김OO",
-    "직책: 학회장 부학회장 대의원 여학우부장 사무부 기획부 홍보부 체육부 정보부 복지부",
+    "  /조직 사무부장 김OO",
+    "  /조직 사무차장 이OO",
+    "직책: 학회장 부학회장 대의원 여학우부장 / 사무·기획·홍보·체육 (부장·차장) / 정보부장 복지부장",
     "다 넣었으면 /조직 완료 라고 해달라냥 🐾",
   ].join("\n");
 }
@@ -42,6 +43,16 @@ export function orgCommand(args) {
   const o = loadOrg();
   if (!args.length) {
     const lines = Object.entries(o.roles).map(([r, n]) => `• ${r}: ${n || "-"}`);
+    // 부서별로 부장·차장 한 줄에
+    const merged = []; const seen = new Set();
+    for (const [r, n] of Object.entries(o.roles)) {
+      const dept = r.replace(/(부장|차장)$/, "");
+      if (/(부장|차장)$/.test(r) && dept.length === 2 && o.roles[dept + "차장"] !== undefined) {
+        if (seen.has(dept)) continue; seen.add(dept);
+        merged.push(`• ${dept}부: 부장 ${o.roles[dept + "부장"] || "-"} / 차장 ${o.roles[dept + "차장"] || "-"}`);
+      } else merged.push(`• ${r}: ${n || "-"}`);
+    }
+    lines.length = 0; lines.push(...merged);
     return `🏛 ${o.year || ""} ${o.name || "학생회"} 조직도\n` + lines.join("\n") + "\n\n수정: /조직 <직책> <이름>";
   }
   const [role, ...rest] = args; const name = rest.join(" ");
