@@ -21,3 +21,7 @@ export function findEvent(query) {
 export function loadSchedule() {
   return JSON.parse(readFileSync(join(ROOT, "schedule.json"), "utf8"));
 }
+
+export function loadBudget() {
+  return JSON.parse(readFileSync(join(ROOT, "budget-2026.json"), "utf8"));
+}

@@ -1,4 +1,4 @@
-import { loadEvents, findEvent, loadSchedule } from "./data.js";
+import { loadEvents, findEvent, loadSchedule, loadBudget } from "./data.js";
 
 const HELP = [
   "🐱 컴냥봇 명령어",
@@ -6,6 +6,8 @@ const HELP = [
   "/컴냥 OT — 행사 상세 (준비물·예산·체크리스트)",
   "/컴냥 일정 — 다가오는 일정",
   "/컴냥 인수인계 OT — 그 행사 인수인계 메모",
+  "/컴냥 구매 새터 — 그 행사 쿠팡/마트 구매 리스트",
+  "/컴냥 예산 — 2026 사업 예산안",
   "그 외 질문은 그냥 말로 물어보라냥 (2단계 예정)",
 ].join("\n");
 
@@ -35,6 +37,22 @@ export function handle(text) {
     if (!items.length && !todo.length) return "다가오는 일정이 없다냥 😺";
     if (!items.length) return "날짜 잡힌 일정은 없고, 날짜 미정: " + todo.map((s) => s.title).join(", ") + " 🐾";
     return "📅 다가오는 일정\n" + items.map((s) => `• ${s.title} ${s.date} (${dday(s.date)})`).join("\n");
+  }
+
+  if (cmd === "예산") {
+    const b = loadBudget();
+    const total = b.items.reduce((a, i) => a + i.budget, 0);
+    return [`💰 ${b.year} 사업 예산안 (이월금 ${won(b.carryover)})`,
+      ...b.items.map((i) => `• [${i.semester}학기] ${i.name} ${won(i.budget)}`),
+      `합계 ${won(total)}`].join("\n");
+  }
+
+  if (cmd === "구매") {
+    const e = findEvent(arg);
+    if (!e) return `'${arg}' 행사를 못 찾겠다냥 😿`;
+    if (!e.purchases?.length) return `${e.name} 구매 리스트는 아직 없다냥`;
+    return `🛒 ${e.name} 구매 리스트\n` + e.purchases.map((p) =>
+      `• ${p.name}${p.qty ? ` ${p.qty}${p.unit || ""}` : ""}${p.cost ? ` (${won(p.cost)})` : ""}${p.source ? ` [${p.source}]` : ""}`).join("\n");
   }
 
   if (cmd === "인수인계") {

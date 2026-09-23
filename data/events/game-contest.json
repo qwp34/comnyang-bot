@@ -9,9 +9,14 @@
   "owner": "임현호",
   "history": [],
   "budget": {
-    "total": 0,
+    "total": 750000,
     "items": []
   },
-  "checklist": [],
+  "checklist": [
+    "게임 수요조사 공지",
+    "참여자 모집 공지",
+    "팀 편성",
+    "진행 + 상금 지급 (상품수령증)"
+  ],
   "handover": []
 }

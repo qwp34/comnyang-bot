@@ -13,9 +13,13 @@
     }
   ],
   "budget": {
-    "total": 0,
+    "total": 200000,
     "items": []
   },
-  "checklist": [],
+  "checklist": [
+    "교수님 수만큼 꽃 구매",
+    "전달 사진 촬영 (감사 서류용)",
+    "영수증 처리"
+  ],
   "handover": []
 }

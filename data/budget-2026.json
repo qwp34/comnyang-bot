@@ -1,0 +1,78 @@
+{
+  "year": 2026,
+  "carryover": 2747760,
+  "items": [
+    {
+      "event": "saeter",
+      "name": "새내기 배움터",
+      "semester": 1,
+      "budget": 5300000
+    },
+    {
+      "event": "opening-1",
+      "name": "1학기 개강총회 및 뒤풀이",
+      "semester": 1,
+      "budget": 2500000
+    },
+    {
+      "event": "sports",
+      "name": "IT 체전",
+      "semester": 1,
+      "budget": 3000000
+    },
+    {
+      "event": "teachers-day",
+      "name": "스승의 날",
+      "semester": 1,
+      "budget": 200000
+    },
+    {
+      "event": "coming-of-age",
+      "name": "성년의 날",
+      "semester": 1,
+      "budget": 500000
+    },
+    {
+      "event": "snack-1",
+      "name": "1학기 간식행사",
+      "semester": 1,
+      "budget": 750000
+    },
+    {
+      "event": "closing-1",
+      "name": "1학기 종강총회 및 뒤풀이",
+      "semester": 1,
+      "budget": 1500000
+    },
+    {
+      "event": "mt",
+      "name": "MT",
+      "semester": 1,
+      "budget": 15000000
+    },
+    {
+      "event": "opening-2",
+      "name": "2학기 개강총회 및 뒤풀이",
+      "semester": 2,
+      "budget": 1500000
+    },
+    {
+      "event": "snack-2",
+      "name": "2학기 간식 행사",
+      "semester": 2,
+      "budget": 750000
+    },
+    {
+      "event": "game-contest",
+      "name": "게임 대회",
+      "semester": 2,
+      "budget": 750000
+    },
+    {
+      "event": "closing-2",
+      "name": "2학기 종강총회 및 뒤풀이",
+      "semester": 2,
+      "budget": 2000000
+    }
+  ]
+}

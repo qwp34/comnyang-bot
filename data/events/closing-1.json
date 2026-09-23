@@ -16,9 +16,12 @@
     }
   ],
   "budget": {
-    "total": 0,
+    "total": 1500000,
     "items": []
   },
   "checklist": [],
-  "handover": []
+  "handover": [
+    "2026: 다드림에서 진행",
+    "개총이랑 똑같이 하면 됨"
+  ]
 }
