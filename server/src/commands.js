@@ -29,9 +29,11 @@ export function handle(text) {
   if (cmd === "일정") {
     if (rest[0] === "추가") return "일정 추가는 아직 준비 중이냥 🐾 (data/schedule.json 직접 수정)";
     const items = loadSchedule()
-      .filter((s) => new Date(s.date) >= new Date())
+      .filter((s) => s.date && new Date(s.date) >= new Date())
       .sort((a, b) => a.date.localeCompare(b.date));
-    if (!items.length) return "다가오는 일정이 없다냥 😺";
+    const todo = loadSchedule().filter((s) => !s.date);
+    if (!items.length && !todo.length) return "다가오는 일정이 없다냥 😺";
+    if (!items.length) return "날짜 잡힌 일정은 없고, 날짜 미정: " + todo.map((s) => s.title).join(", ") + " 🐾";
     return "📅 다가오는 일정\n" + items.map((s) => `• ${s.title} ${s.date} (${dday(s.date)})`).join("\n");
   }
 
@@ -43,15 +45,25 @@ export function handle(text) {
 
   const e = findEvent(cmd);
   if (e) {
-    const items = e.budget.items.map((i) => `  - ${i.name} ${i.qty}${i.unit} (${won(i.cost)})`).join("\n");
-    return [
-      `🐱 ${e.name}`,
-      `언제: ${e.when} / 담당: ${e.owner}`,
-      `예산: ${won(e.budget.total)}`,
-      items,
-      `체크리스트:`,
-      ...e.checklist.map((c) => `  ☐ ${c}`),
-    ].join("\n");
+    const lines = [`🐱 ${e.name}`, `언제: ${e.when} / 담당: ${e.owner}`];
+    if (e.history?.length) {
+      lines.push("지난 기록:");
+      for (const h of e.history) {
+        const range = h.end ? `${h.date}~${h.end.slice(5)}` : h.date + (h.time ? ` ${h.time}` : "");
+        lines.push(`  • ${h.year}: ${range}${h.place ? " @ " + h.place : ""}${h.note ? ` (${h.note})` : ""}`);
+      }
+    }
+    if (e.budget?.items?.length) {
+      lines.push(`예산: ${won(e.budget.total)}`);
+      for (const i of e.budget.items) lines.push(`  - ${i.name} ${i.qty}${i.unit} (${won(i.cost)})`);
+    } else {
+      lines.push("예산/준비물: 아직 안 적혀 있다냥 (data/events/" + e.id + ".json)");
+    }
+    if (e.checklist?.length) {
+      lines.push("체크리스트:");
+      for (const c of e.checklist) lines.push(`  ☐ ${c}`);
+    }
+    return lines.join("\n");
   }
 
   return `'${cmd}'는 모르는 명령이다냥. /컴냥 치면 도움말!`;

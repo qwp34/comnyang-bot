@@ -1,0 +1,25 @@
+{
+  "id": "lt",
+  "name": "집부 LT (여름방학)",
+  "aliases": [
+    "LT",
+    "집부 LT",
+    "집행부 LT"
+  ],
+  "when": "8월 말 (1박 2일)",
+  "owner": "임현호",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-08-26",
+      "end": "2026-08-27",
+      "place": "송정해수욕장"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

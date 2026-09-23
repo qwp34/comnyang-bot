@@ -1,0 +1,17 @@
+{
+  "id": "closing-2",
+  "name": "2학기 종강 총회",
+  "aliases": [
+    "2학기 종강총회",
+    "2학기 종총"
+  ],
+  "when": "12월 (미정)",
+  "owner": "임현호",
+  "history": [],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

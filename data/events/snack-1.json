@@ -1,0 +1,23 @@
+{
+  "id": "snack-1",
+  "name": "1학기 간식행사",
+  "aliases": [
+    "1학기 간식",
+    "간식행사"
+  ],
+  "when": "6월 초 (종강 전)",
+  "owner": "임현호",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-06-10",
+      "place": "601동 505호"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

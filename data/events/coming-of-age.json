@@ -1,0 +1,22 @@
+{
+  "id": "coming-of-age",
+  "name": "성년의 날",
+  "aliases": [
+    "성년의날"
+  ],
+  "when": "5월 셋째 월요일",
+  "owner": "임현호",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-05-18",
+      "place": "601동 505호"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

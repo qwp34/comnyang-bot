@@ -1,0 +1,23 @@
+{
+  "id": "female-meetup",
+  "name": "여학우 모임",
+  "aliases": [
+    "여학우",
+    "여학우모임"
+  ],
+  "when": "3월 중순",
+  "owner": "이예림",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-03-19",
+      "place": "모던"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

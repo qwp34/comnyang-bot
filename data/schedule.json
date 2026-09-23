@@ -1,4 +1,20 @@
 [
-  { "title": "새내기 OT", "date": "2027-02-20", "event": "ot" },
-  { "title": "개강총회", "date": "2027-03-05", "event": "opening" }
+  {
+    "title": "게임대회",
+    "date": "",
+    "event": "game-contest",
+    "status": "최신화 필요"
+  },
+  {
+    "title": "2학기 간식행사",
+    "date": "",
+    "event": "snack-2",
+    "status": "최신화 필요"
+  },
+  {
+    "title": "2학기 종강 총회",
+    "date": "",
+    "event": "closing-2",
+    "status": "최신화 필요"
+  }
 ]

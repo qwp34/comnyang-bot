@@ -1,0 +1,24 @@
+{
+  "id": "closing-1",
+  "name": "1학기 종강 총회",
+  "aliases": [
+    "1학기 종강총회",
+    "종강총회",
+    "종총"
+  ],
+  "when": "6월 셋째 주",
+  "owner": "임현호",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-06-19",
+      "place": "다드림"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

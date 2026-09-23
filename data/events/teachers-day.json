@@ -1,0 +1,21 @@
+{
+  "id": "teachers-day",
+  "name": "스승의 날",
+  "aliases": [
+    "스승의날"
+  ],
+  "when": "5월 15일",
+  "owner": "임현호",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-05-15"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

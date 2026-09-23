@@ -1,0 +1,16 @@
+{
+  "id": "snack-2",
+  "name": "2학기 간식행사",
+  "aliases": [
+    "2학기 간식"
+  ],
+  "when": "2학기 (미정)",
+  "owner": "임현호",
+  "history": [],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

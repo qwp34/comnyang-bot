@@ -1,0 +1,23 @@
+{
+  "id": "opening-2",
+  "name": "2학기 개강총회",
+  "aliases": [
+    "2학기 개강총회",
+    "2학기 개총"
+  ],
+  "when": "9월 첫째 주",
+  "owner": "임현호",
+  "history": [
+    {
+      "year": 2026,
+      "date": "2026-09-03",
+      "place": "601동 409호 → 뒷풀이 호랭이집"
+    }
+  ],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}

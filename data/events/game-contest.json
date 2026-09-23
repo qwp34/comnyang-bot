@@ -1,0 +1,17 @@
+{
+  "id": "game-contest",
+  "name": "게임대회",
+  "aliases": [
+    "게임 대회",
+    "겜대회"
+  ],
+  "when": "2학기 (미정)",
+  "owner": "임현호",
+  "history": [],
+  "budget": {
+    "total": 0,
+    "items": []
+  },
+  "checklist": [],
+  "handover": []
+}
