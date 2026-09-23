@@ -45,6 +45,7 @@ export function allTasks(today = fmt(new Date())) {
     if (!ed || !e.tasks) continue;
     e.tasks.forEach((t, i) => {
       if (t.kind === "meeting") {
+        if (e.proactive === false) return;           // 물어보면 답하는 행사: 먼저 안 찌름
         if (s?.meetings?.length || s?.date) return; // 회의 잡혔거나 날짜 확정이면 안 물어봄
       } else if (ed.estimated) return;              // 확정 전엔 일반 할 일 안 냄
       const key = `${e.id}:${ed.date}:${i}`;

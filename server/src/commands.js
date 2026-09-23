@@ -74,6 +74,9 @@ export function handle(text) {
 function eventBrief(e, alias) {
   const s = getSchedule(e.id);
   const lines = [`🐱 ${e.name}`, e.briefing || "", `언제: ${e.when}`];
+  if (e.proactive === false && e.handover?.length) {
+    lines.push("", "📝 작년엔 이랬다냥:", ...e.handover.map((h) => `  • ${h}`));
+  }
   if (e.history?.length) {
     lines.push("지난 기록:");
     for (const h of e.history) {
