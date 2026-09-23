@@ -47,45 +47,53 @@
       "name": "위생접시 23cm 50개입",
       "qty": 4,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "일회용품"
     },
     {
       "name": "식용유 1.8L",
       "qty": 1,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "박스테이프 5개묶음",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "비품"
     },
     {
       "name": "물 2L",
       "qty": 24,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "파워에이드 900ml",
       "qty": 12,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "포카리스웨트 1.5L",
       "qty": 12,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "칠성사이다 1.5L",
       "qty": 24,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "밴드 혼합형",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "위생·안전용품"
     }
   ],
   "actuals": [

@@ -81,73 +81,104 @@
   "purchases": [
     {
       "name": "휴지 30m 롤",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "위생·안전용품"
     },
     {
       "name": "물티슈 캡형",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "위생·안전용품"
     },
     {
       "name": "음료수 1.5L 6개×3",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "물 (탐사수 무라벨)",
       "qty": 280,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "카라멜팝콘 2.5kg",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "음료·식품"
     },
     {
       "name": "쌀 10kg",
-      "source": "마트"
+      "source": "마트",
+      "category": "음료·식품"
     },
     {
       "name": "단열재 은박발포지 30M",
       "qty": 6,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "비품"
     },
     {
       "name": "일회용 숟가락 500개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "일회용품"
     },
     {
       "name": "나무젓가락",
       "qty": 400,
       "unit": "개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "일회용품"
     },
     {
       "name": "종이용기 520ml 200개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "일회용품"
     },
     {
       "name": "종이 소주잔 70ml 200개",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "일회용품"
     },
     {
       "name": "상비약 (화상약·진통제)",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "위생·안전용품"
     },
     {
       "name": "이름표 목걸이",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "레크레이션용품"
     },
     {
       "name": "판뒤집기 세트, 스펀지 주사위 (레크)",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "레크레이션용품"
     },
     {
       "name": "우승상품: 1등 말리부+오렌지주스3+김치우동 밀키트 / 2등 마른안주+과자세트+음료4 / 3등 홍초미니6+초코우유24",
-      "source": "쿠팡"
+      "source": "쿠팡",
+      "category": "상품"
     },
     {
       "name": "술경매: 머리띠, 참이슬, 씨몽키, 과일세트, 홍초14, 소주디스펜서, 숙취해소제15",
-      "source": "쿠팡/마트"
+      "source": "쿠팡/마트",
+      "category": "상품"
+    },
+    {
+      "name": "진행용 스케치북",
+      "source": "쿠팡",
+      "category": "레크레이션용품"
+    },
+    {
+      "name": "매직",
+      "source": "쿠팡",
+      "category": "레크레이션용품"
+    },
+    {
+      "name": "멀미약",
+      "source": "약국",
+      "category": "위생·안전용품"
     }
   ],
   "actuals": [

@@ -88,7 +88,7 @@ function eventBrief(e, alias) {
     `/${alias} 회의 YYYY-MM-DD — 회의 날짜 등록`,
     `/${alias} 회의 안건 — 회의에서 정할 것 / 안건 추가 : 내용`,
     `/${alias} 할일 — 챙길 것 한 번에`,
-    `/${alias} 인수인계 · /${alias} 구매 · /${alias} 예산`);
+    `/${alias} 구매목록 — 작년 필수템 · /${alias} 인수인계 · /${alias} 예산`);
   return lines.join("\n");
 }
 
@@ -120,7 +120,7 @@ function eventSub(e, rest, alias) {
   }
   if (sub === "할일") return taskList(e);
   if (sub === "인수인계") return `📝 ${e.name} 인수인계\n` + (e.handover || []).map((h) => `• ${h}`).join("\n");
-  if (sub === "구매") return e.purchases?.length ? `🛒 ${e.name} 구매 리스트\n` + e.purchases.map((p) => `• ${p.name}${p.qty ? ` ${p.qty}${p.unit || ""}` : ""}${p.cost ? ` (${won(p.cost)})` : ""}${p.source ? ` [${p.source}]` : ""}`).join("\n") : `${e.name} 구매 리스트는 아직 없다냥`;
+  if (sub === "구매" || sub === "구매목록" || sub === "장보기") return shoppingList(e);
   if (sub === "예산") {
     const lines = [`💰 ${e.name} 예산 참고`];
     for (const a of e.actuals || []) lines.push(`• ${a.year}: 예산 ${won(a.budget)} → 실사용 ${won(a.spent)}${a.note ? ` (${a.note})` : ""}`);
@@ -128,4 +128,19 @@ function eventSub(e, rest, alias) {
     return lines.join("\n");
   }
   return `'${sub}'는 모르는 명령이다냥. /${alias} 치면 메뉴!`;
+}
+
+/** /새터 구매목록 — 작년 필수템, 카테고리별로 */
+function shoppingList(e) {
+  if (!e.purchases?.length) return `${e.short}은 작년 구매 기록이 없다냥 😿 (data/events/${e.id}.json 의 purchases)`;
+  const order = ["위생·안전용품", "일회용품", "음료·식품", "비품", "상품", "레크레이션용품", "기타"];
+  const by = {};
+  for (const p of e.purchases) {
+    const name = p.name.replace(/\s*\(.*?\)\s*/g, " ").trim(); // 괄호 설명은 뺌
+    (by[p.category || "기타"] ||= new Set()).add(name);
+  }
+  const lines = [`오, 드디어 쇼핑 타임이냥? 🛒 작년 기준 샀던 필수템 리스트 쫙 뽑아준다냥!`, ""];
+  for (const c of order) if (by[c]) lines.push(`▪ ${c}\n  ${[...by[c]].join(", ")}`);
+  lines.push("", "이거 기본 베이스로 깔고 올해 예산에 맞게 알아서 잘 가감해 보라냥. 아! 쿠팡이든 마트든 영수증 바로바로 챙겨두는 거 절대 잊지 말고! 🐾");
+  return lines.join("\n");
 }
