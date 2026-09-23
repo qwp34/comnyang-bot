@@ -20,10 +20,11 @@ export function greeting() {
     `나는 ${o.year || "올해"} 컴퓨터공학부 학생회 행사 진행을 도울 컴냥이다냥.`,
     "행사 날짜만 알려주면 회의 언제 할지, 부서별로 뭘 해야 하는지 매일 아침 알려줄게냥!",
     "",
-    "먼저 OT 일정부터 알려달라냥 (장소 미정이면 미정):",
-    "  /OT 2027-02-10, 409호",
-    "그 다음은 조직도: /조직 학회장 홍길동",
-    "전체 명령은 / 치면 나온다냥 🐾",
+    "먼저 조직도부터 알려달라냥! 한 줄에 하나씩:",
+    "  /조직 학회장 홍길동",
+    "  /조직 사무부 김OO",
+    "직책: 학회장 부학회장 대의원 여학우부장 사무부 기획부 홍보부 체육부 정보부 복지부",
+    "다 넣었으면 /조직 완료 라고 해달라냥 🐾",
   ].join("\n");
 }
 
@@ -44,6 +45,11 @@ export function orgCommand(args) {
     return `🏛 ${o.year || ""} ${o.name || "학생회"} 조직도\n` + lines.join("\n") + "\n\n수정: /조직 <직책> <이름>";
   }
   const [role, ...rest] = args; const name = rest.join(" ");
+  if (role === "완료") {
+    o.orgDone = true; saveOrg(o);
+    const filled = Object.entries(o.roles).filter(([, n]) => n).map(([r, n]) => `${r} ${n}`).join(", ");
+    return `🏛 조직도 등록 끝! (${filled || "아직 비어있음"})\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\n그 뒤로는 행사마다 회의 언제 할지 내가 먼저 물어보겠다냥 🐾`;
+  }
   if (!(role in o.roles)) return `'${role}' 직책이 없다냥. 가능: ${Object.keys(o.roles).join(", ")}`;
   if (!name) return `형식: /조직 ${role} <이름>`;
   o.roles[role] = name; saveOrg(o);
