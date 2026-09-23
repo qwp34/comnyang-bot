@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,4 +24,12 @@ export function loadSchedule() {
 
 export function loadBudget() {
   return JSON.parse(readFileSync(join(ROOT, "budget-2026.json"), "utf8"));
+}
+
+export function saveSchedule(list) {
+  writeFileSync(join(ROOT, "schedule.json"), JSON.stringify(list, null, 2));
+}
+
+export function saveEvent(e) {
+  writeFileSync(join(ROOT, "events", e.id + ".json"), JSON.stringify(e, null, 2) + "\n");
 }

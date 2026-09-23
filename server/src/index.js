@@ -1,11 +1,12 @@
 /**
  * NAVER Cloud Functions 엔트리포인트.
- * 액션 생성 시 Node.js 런타임, main = "main".
- * 요청 body: { room, sender, text }  →  응답: { reply }
+ * { text }              → { reply }            일반 명령
+ * { action:"reminder" } → { replies: [..] }    봇 폰이 매일 아침 호출. 메시지별로 따로 보냄 (없으면 [])
  */
 import { handle } from "./commands.js";
+import { formatReminder } from "./tasks.js";
 
 export function main(params) {
-  const text = (params.text || "").trim();
-  return { reply: handle(text) };
+  if (params.action === "reminder") return { replies: formatReminder(params.today) || [] };
+  return { reply: handle((params.text || "").trim()) };
 }
