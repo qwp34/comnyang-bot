@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadEvents, loadSchedule, saveSchedule } from "./data.js";
+import { loadEvents, loadSchedule, saveSchedule, setHistory } from "./data.js";
 
 const ROOT = process.env.DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 
@@ -130,6 +130,7 @@ export async function addMeeting(events, date) {
 export async function confirmEvent(e, date, place) {
   const prev = await getSchedule(e.id);
   await updateSchedule(e.id, { date, place: place || "미정" });
+  await setHistory(e.id, { year: Number(date.slice(0, 4)), date, ...(place && place !== "미정" ? { place } : {}) });
   const where = place && place !== "미정" ? ` (${place})` : "";
   if (prev?.date && (prev.date !== date || (prev.place || "미정") !== (place || "미정"))) {
     return `일정이 바뀌었냥? ${kdate(date)} ${e.short}${where} 로 업데이트 완료했다냥! 📅 (전엔 ${kdate(prev.date)} @ ${prev.place || "미정"})`;

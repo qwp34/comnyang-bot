@@ -8,7 +8,12 @@
   ],
   "when": "2학기 (미정)",
   "owner": "임현호",
-  "history": [],
+  "history": [
+    {
+      "year": 2025,
+      "note": "날짜 기록 없음"
+    }
+  ],
   "budget": {
     "total": 750000,
     "items": []

@@ -162,9 +162,11 @@ async function eventBrief(e, alias) {
     lines.push("", "📝 작년엔 이랬다냥:", ...e.handover.map((h) => `  • ${h}`));
   }
   if (e.history?.length) {
-    lines.push("지난 기록:");
+    lines.push("📆 지난 기록:");
+    const k = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
     for (const h of e.history) {
-      const range = h.end ? `${h.date}~${h.end.slice(5)}` : h.date + (h.time ? ` ${h.time}` : "");
+      if (!h.date) { lines.push(`  • ${h.year}: ${h.note || "기록 없음"}`); continue; }
+      const range = h.end ? `${k(h.date)}~${k(h.end)}` : k(h.date) + (h.time ? ` ${h.time}` : "");
       lines.push(`  • ${h.year}: ${range}${h.place ? " @ " + h.place : ""}${h.note ? ` (${h.note})` : ""}`);
     }
   }

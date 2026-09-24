@@ -14,6 +14,13 @@ export async function addExtra(eventId, field, text) {
   ((extras[eventId] ||= {})[field] ||= []).push(text);
   await writeState("extras.json", extras);
 }
+/** 날짜 확정 시 그 해 기록을 history에 (같은 해면 덮어씀) */
+export async function setHistory(eventId, entry) {
+  extras = await readState("extras.json", {});
+  const h = ((extras[eventId] ||= {}).history ||= []).filter((x) => x.year !== entry.year);
+  h.push(entry); extras[eventId].history = h;
+  await writeState("extras.json", extras);
+}
 
 export function loadEvents() {
   const dir = join(ROOT, "events");
@@ -22,7 +29,12 @@ export function loadEvents() {
     .map((f) => {
       const e = JSON.parse(readFileSync(join(dir, f), "utf8"));
       const x = extras[e.id];
-      if (x) { e.agenda = [...(e.agenda || []), ...(x.agenda || [])]; e.handover = [...(e.handover || []), ...(x.handover || [])]; }
+      if (x) {
+        e.agenda = [...(e.agenda || []), ...(x.agenda || [])];
+        e.handover = [...(e.handover || []), ...(x.handover || [])];
+        const yrs = new Set((x.history || []).map((h) => h.year));
+        e.history = [...(e.history || []).filter((h) => !yrs.has(h.year)), ...(x.history || [])].sort((a, b) => a.year - b.year);
+      }
       return e;
     });
 }
