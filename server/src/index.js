@@ -10,6 +10,7 @@
  *   BOT_TOKEN — 봇 폰만 아는 비밀 문자열. 요청의 token 과 다르면 거절.
  */
 import { handle, isMuted } from "./commands.js";
+import { primeExtras } from "./data.js";
 import { formatReminder } from "./tasks.js";
 
 const CONFIG_KEYS = ["NCP_ACCESS_KEY", "NCP_SECRET_KEY", "NCP_BUCKET", "NCP_ENDPOINT"];
@@ -19,6 +20,7 @@ export async function main(params = {}) {
   if (params.BOT_TOKEN && params.token !== params.BOT_TOKEN) return { error: "unauthorized" };
 
   try {
+    await primeExtras(); // 봇이 추가한 안건·인수인계 불러오기
     if (params.action === "reminder") return { replies: (await isMuted()) ? [] : ((await formatReminder(params.today)) || []) };
     if (params.action === "ping") return { ok: true, storage: process.env.NCP_ACCESS_KEY ? "object-storage" : "local" };
     return { reply: (await handle((params.text || "").trim())) || null }; // null = 아무 말 안 함

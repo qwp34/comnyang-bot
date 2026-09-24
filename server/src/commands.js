@@ -1,4 +1,4 @@
-import { loadEvents, findEvent, matchEvent, loadSchedule, loadBudget, saveEvent } from "./data.js";
+import { loadEvents, findEvent, matchEvent, loadSchedule, loadBudget, saveEvent, addExtra } from "./data.js";
 import { formatAgenda, addMeeting, confirmEvent, getSchedule, checklist, fmt } from "./tasks.js";
 import { loadOrg, saveOrg, greeting, setup, orgCommand, renameDept } from "./org.js";
 
@@ -12,13 +12,14 @@ const HELP = [
   "/1학기 개총 회의 2027-02-12 — 회의 날짜 등록 (여러 번 가능)",
   "/회의 2027-02-12 OT 1학기 개총 — 여러 행사 회의를 같은 날에",
   "/1학기 개총 회의 안건 · … 안건 추가 : 내용",
+  "/1학기 개총 인수인계 추가 : 내용 — 행사 끝나고 꿀팁 남기기",
   "/1학기 개총 할일 — 챙길 것 한 번에",
   "/일정 — 올해 등록된 행사·회의",
-  "/조직 — 조직도 · /조직 추가 문화차장 · /조직 삭제 정보부장",
+  "/조직 — 조직도 · /조직 세팅 — 한 번에 입력 양식 · /조직 추가/삭제 <직책>",
   "/부서 기획부 문화부 — 부서 이름 바뀌면 (할 일까지 같이 바뀜)",
   "/행사 — 행사 목록",
   "/컴냥아 심심해 — 그냥 말 걸기 (너무 자주 부르면 삐진다냥)",
-  "/조용히해 [3일] — 아침 메시지·잡담 멈춤 / /컴냥아 나와 — 해제",
+  "/조용히해 — 아침 메시지·잡담 끄기 / /컴냥아 나와 — 켜기",
   "",
   "버그 신고는 qwp1@kakao.com 로 부탁한다냥 🐛",
 ].join("\n");
@@ -35,6 +36,27 @@ const CHAT = [
   [/누구|정체|뭐냥/, ["나는 컴퓨터공학부 학생회 치어리더 고양이 컴냥이다냥 🐱 만든 사람은… 비밀이다냥 🤫"]],
 ];
 const CHAT_DEFAULT = ["냥? 🐱", "그렇구나냥. 근데 영수증은 챙겼냥?", "음… 나는 고양이라 잘 모르겠다냥 🐾 /행사 쳐서 일 얘기 하자냥", "냐아앙~ (알아들은 척)", "그건 회의 안건에 넣어보라냥 📝"];
+function orgTemplate() {
+  return ["아래 양식 복사해서 이름 채운 뒤 한 번에 올려달라냥! (없는 직책은 줄 지워도 됨)", "",
+    "/조직", "학회장 이름", "부학회장 이름", "대의원 이름", "여학우부장 이름",
+    "사무부장 이름", "사무차장 이름", "기획부장 이름", "기획차장 이름",
+    "홍보부장 이름", "홍보차장 이름", "체육부장 이름", "체육차장 이름", "정보부장 이름", "복지부장 이름"].join("\n");
+}
+async function orgBulk(text) {
+  const o = await loadOrg();
+  const lines = text.replace(/^조직\s*/, "").split(/\n/).map((l) => l.trim()).filter(Boolean);
+  const ok = [], bad = [];
+  for (const l of lines) {
+    const [role, ...n] = l.split(/\s+/); const name = n.join(" ");
+    if (!name || name === "이름") continue;
+    if (!(role in o.roles)) o.roles[role] = "";
+    o.roles[role] = name; ok.push(`${role} ${name}`);
+  }
+  o.orgDone = true; await saveOrg(o);
+  return `🏛 조직도 한 번에 등록했다냥! (${ok.length}명)\n` + ok.map((x) => "• " + x).join("\n") +
+    "\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\nOT 회의 때 올해 큰 행사들 대략 일정도 잡아두면 좋다냥. 언제든 정해지면 /행사 YYYY-MM-DD, 장소 로 알려달라냥 🐾";
+}
+
 // 너무 자주 부르면 삐짐 (프로세스 메모리 기준 — 완벽하진 않아도 충분)
 const calls = [];
 let sulkUntil = 0;
@@ -47,21 +69,21 @@ function chat(text) {
   return CHAT_DEFAULT[Math.floor(Math.random() * CHAT_DEFAULT.length)];
 }
 
-const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-async function mute(args) {
-  const m = (args[0] || "").match(/^(\d+)일$/);
-  const days = m ? Number(m[1]) : 1;
-  const o = await loadOrg(); o.muteUntil = day(days); await saveOrg(o);
-  return `…알겠다냥 😶 ${days}일 동안 조용히 있겠다냥. 명령은 계속 되고, 아침 메시지랑 잡담만 쉰다냥.\n다시 부르려면 /컴냥아 나와`;
+async function mute() {
+  const o = await loadOrg(); o.muted = true; await saveOrg(o);
+  return "…알겠다냥 😶 조용히 있겠다냥. 명령은 계속 되고, 아침 메시지랑 잡담만 쉰다냥.\n다시 부르려면 /컴냥아 나와";
 }
 async function unmute() {
-  const o = await loadOrg(); if (!o.muteUntil) return "나 원래 안 조용했다냥? 🐱";
-  delete o.muteUntil; await saveOrg(o);
+  const o = await loadOrg(); if (!o.muted) return "나 원래 안 조용했다냥? 🐱";
+  o.muted = false; await saveOrg(o);
   return "냥!! 🐱 기다렸다냥. 다시 열심히 응원하겠다냥 🐾";
 }
-export async function isMuted() { const o = await loadOrg(); return o.muteUntil && o.muteUntil >= new Date().toISOString().slice(0, 10); }
+export async function isMuted() { return !!(await loadOrg()).muted; }
 
 export async function handle(text) {
+  // /조직 세팅 → 양식 / 여러 줄 붙여넣기 → 한 번에 등록
+  if (/^조직\s*세팅/.test(text)) return orgTemplate();
+  if (/^조직\s*\n/.test(text) || /^조직\s+\S+\s+\S+\s*\n/.test(text)) return orgBulk(text);
   const [cmd, ...rest] = text.split(/\s+/);
   const arg = rest.join(" ");
 
@@ -70,7 +92,7 @@ export async function handle(text) {
   if (cmd === "조직") return orgCommand(rest);
   if (cmd === "부서") return renameDept(rest[0], rest[1], loadEvents, saveEvent);
   if (cmd === "인사" || cmd === "도움말") return (await loadOrg()).setupDone ? HELP : greeting();
-  if (cmd === "조용히해" || cmd === "조용히" || cmd === "닥쳐") return mute(rest);
+  if (cmd === "조용히해" || cmd === "조용히" || cmd === "닥쳐") return mute();
   if (cmd === "컴냥아" || cmd === "컴냥" || cmd === "냥") {
     if (/나와|돌아와|말해도 ?돼/.test(arg)) return unmute();
     if (await isMuted()) return null;
@@ -101,10 +123,16 @@ export async function handle(text) {
     return addMeeting(events, date);
   }
 
+  if (cmd === "예산" && rest[0] === "링크") {
+    const o = await loadOrg(); o.budgetLink = rest[1] || ""; await saveOrg(o);
+    return o.budgetLink ? `💰 예산 장부 링크 등록했다냥: ${o.budgetLink}` : "예산 링크 지웠다냥";
+  }
   if (cmd === "예산") {
+    const o = await loadOrg();
+    if (o.budgetLink) return `💰 올해 예산 장부 링크다냥! 👉 ${o.budgetLink}\n(행사별 작년 실사용은 /행사 예산)`;
     const b = loadBudget();
     const total = b.items.reduce((a, i) => a + i.budget, 0);
-    return [`💰 ${b.year} 사업 예산안 (이월금 ${won(b.carryover)})`, ...b.items.map((i) => `• [${i.semester}학기] ${i.name} ${won(i.budget)}`), `합계 ${won(total)}`].join("\n");
+    return [`💰 ${b.year} 사업 예산안 (이월금 ${won(b.carryover)})`, ...b.items.map((i) => `• [${i.semester}학기] ${i.name} ${won(i.budget)}`), `합계 ${won(total)}`, "", "장부는 시트로 관리하는 게 편하다냥. 링크 등록: /예산 링크 https://…"].join("\n");
   }
 
   // ---- 행사 우선 문법 (행사 이름은 최대 3단어) ----
@@ -140,7 +168,8 @@ async function eventBrief(e, alias) {
     `/${alias} 회의 YYYY-MM-DD — 회의 날짜 등록`,
     `/${alias} 회의 안건 — 회의에서 정할 것 / 안건 추가 : 내용`,
     `/${alias} 할일 — 챙길 것 한 번에`,
-    `/${alias} 구매목록 — 작년 필수템 · /${alias} 인수인계 · /${alias} 예산`);
+    `/${alias} 인수인계 · /${alias} 인수인계 추가 : 꿀팁`,
+    `/${alias} 구매목록 · /${alias} 예산`);
   return lines.join("\n");
 }
 
@@ -165,13 +194,22 @@ async function eventSub(e, rest, alias) {
     if (rest[1] === "안건" && rest[2] === "추가") {
       const text = rest.slice(3).join(" ").replace(/^:\s*/, "").trim();
       if (!text) return `형식: /${alias} 회의 안건 추가 : 내용`;
-      e.agenda = e.agenda || []; e.agenda.push(text); saveEvent(e);
-      return `✅ ${e.name} 회의 안건에 추가했다냥: ${text} (총 ${e.agenda.length}개)`;
+      await addExtra(e.id, "agenda", text);
+      return `✅ ${e.name} 회의 안건에 추가했다냥: ${text} (총 ${(e.agenda || []).length + 1}개)`;
     }
     return formatAgenda(e, "📝 ");
   }
   if (sub === "할일") return taskList(e);
-  if (sub === "인수인계") return `📝 ${e.name} 인수인계\n` + (e.handover || []).map((h) => `• ${h}`).join("\n");
+  if (sub === "인수인계") {
+    if (rest[1] === "추가") {
+      const text = rest.slice(2).join(" ").replace(/^:\s*/, "").trim();
+      if (!text) return `형식: /${alias} 인수인계 추가 : 내용`;
+      const o = await loadOrg(); const yr = o.year || new Date().getFullYear();
+      await addExtra(e.id, "handover", `${yr}: ${text}`);
+      return `📝 ${e.name} 인수인계에 적어뒀다냥: "${text}"\n내년 학생회가 /${alias} 인수인계 치면 보게 된다냥 🐾`;
+    }
+    return `📝 ${e.name} 인수인계\n` + (e.handover || []).map((h) => `• ${h}`).join("\n") + `\n\n꿀팁 남기기: /${alias} 인수인계 추가 : 내용`;
+  }
   if (sub === "구매" || sub === "구매목록" || sub === "장보기") return shoppingList(e);
   if (sub === "예산") {
     const lines = [`💰 ${e.name} 예산 참고`];

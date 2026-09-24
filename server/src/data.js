@@ -5,14 +5,31 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = process.env.DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 
+/** 봇이 추가한 안건·인수인계는 zip 안 JSON이 아니라 Object Storage(extras.json)에 쌓인다.
+ *  { [eventId]: { agenda: [...], handover: [...] } }  — loadEvents 가 합쳐서 돌려줌 */
+let extras = {};
+export async function primeExtras() { extras = await readState("extras.json", {}); }
+export async function addExtra(eventId, field, text) {
+  extras = await readState("extras.json", {});
+  ((extras[eventId] ||= {})[field] ||= []).push(text);
+  await writeState("extras.json", extras);
+}
+
 export function loadEvents() {
   const dir = join(ROOT, "events");
   return readdirSync(dir)
     .filter((f) => f.endsWith(".json") && !f.startsWith("_"))
-    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+    .map((f) => {
+      const e = JSON.parse(readFileSync(join(dir, f), "utf8"));
+      const x = extras[e.id];
+      if (x) { e.agenda = [...(e.agenda || []), ...(x.agenda || [])]; e.handover = [...(e.handover || []), ...(x.handover || [])]; }
+      return e;
+    });
 }
 
-const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, "");
+const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, "")
+  .replace(/^일학기/, "1학기").replace(/^이학기/, "2학기").replace(/^1학기개강총회|^1학기개총/, "1학기개총").replace(/^2학기개강총회|^2학기개총/, "2학기개총")
+  .replace(/^엠티$|^mt$/, "엠티").replace(/^오티$|^ot$/, "ot").replace(/^새내기배움터$/, "새터");
 export function findEvent(query) {
   const q = norm(query);
   return loadEvents().find(

@@ -128,8 +128,12 @@ export async function addMeeting(events, date) {
 
 /** 행사 날짜·장소 확정 */
 export async function confirmEvent(e, date, place) {
+  const prev = await getSchedule(e.id);
   await updateSchedule(e.id, { date, place: place || "미정" });
   const where = place && place !== "미정" ? ` (${place})` : "";
+  if (prev?.date && (prev.date !== date || (prev.place || "미정") !== (place || "미정"))) {
+    return `일정이 바뀌었냥? ${kdate(date)} ${e.short}${where} 로 업데이트 완료했다냥! 📅 (전엔 ${kdate(prev.date)} @ ${prev.place || "미정"})`;
+  }
   if (e.purchases?.length) {
     // 새터·MT처럼 장보기가 큰 행사: 떡밥만 툭
     return `${kdate(date)} ${e.short}${where} 캘린더에 딱 박아뒀다냥! 📅 장소 알아보느라 다들 고생했다냥.\n나중에 행사 다가와서 쿠팡 털거나 마트 장보러 갈 때, 작년에 뭐뭐 샀는지 리스트 필요하면 언제든 나를 부르라냥.\n👉 입력: /${e.short} 구매목록\n그럼 다들 남은 준비도 서로 의지하면서 파이팅이다냥! 🐾`;
