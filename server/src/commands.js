@@ -17,7 +17,27 @@ const HELP = [
   "/조직 — 조직도 · /조직 추가 문화차장 · /조직 삭제 정보부장",
   "/부서 기획부 문화부 — 부서 이름 바뀌면 (할 일까지 같이 바뀜)",
   "/행사 — 행사 목록",
+  "/컴냥아 심심해 — 그냥 말 걸기",
+  "",
+  "버그 신고는 qwp1@kakao.com 로 부탁한다냥 🐛",
 ].join("\n");
+
+const CHAT = [
+  [/안녕|하이|헬로/, ["안녕이다냥~ 🐱 오늘도 학생회 파이팅!", "냥! 왔냥? 반갑다냥 🐾"]],
+  [/힘들|지쳐|피곤|죽겠/, ["힘들지냥… 😿 그래도 너희 덕에 행사가 굴러간다냥. 잠깐 쉬었다 가라냥.", "고생 많다냥. 학생회는 원래 티 안 나는 일이 제일 많다냥 🐾 근데 다 보고 있다냥."]],
+  [/배고|밥|먹/, ["학생회실에 남은 간식 없냥? 🍔 없으면 싸이버거 시켜라냥 (상품수령증은 안 받아도 된다냥 ㅋ)", "밥은 먹고 하라냥. 굶고 회의하면 다 싸운다냥 🍚"]],
+  [/사랑|좋아|최고|귀여/, ["냥냥… 🫣 나도 시너지 좋아한다냥.", "그런 말 하면 골골거린다냥 🐾💕"]],
+  [/잘자|굿나잇|자러/, ["잘 자라냥 🌙 내일 아침 9시에 또 보자냥.", "꿈에서 영수증 정리하지 말고 푹 자라냥 😹"]],
+  [/심심|놀아|뭐해/, ["나는 24시간 폰에서 대기 중이다냥 📱 /행사 쳐서 아무 행사나 구경하라냥.", "심심하면 작년 인수인계 읽어보라냥. 2025 학회장 욕 진짜 찰지다냥 ㅋㅋ"]],
+  [/고마|감사|땡큐/, ["별말씀을냥 🐾 나는 응원밖에 못 한다냥. 실제로 뛰는 건 너희다냥.", "냥~ 다음에 츄르 하나 놔두라냥 🍬"]],
+  [/버그|에러|고장|안 ?돼|안됨/, ["으앙 미안하다냥 😿 버그는 qwp1@kakao.com 로 알려주면 은정이가 고쳐준다냥 🐛"]],
+  [/누구|정체|뭐냥/, ["나는 컴퓨터공학부 학생회 치어리더 고양이 컴냥이다냥 🐱 만든 사람은 2026 사무부 은정이다냥."]],
+];
+const CHAT_DEFAULT = ["냥? 🐱", "그렇구나냥. 근데 영수증은 챙겼냥?", "음… 나는 고양이라 잘 모르겠다냥 🐾 /행사 쳐서 일 얘기 하자냥", "냐아앙~ (알아들은 척)", "그건 회의 안건에 넣어보라냥 📝"];
+function chat(text) {
+  for (const [re, rs] of CHAT) if (re.test(text)) return rs[Math.floor(Math.random() * rs.length)];
+  return CHAT_DEFAULT[Math.floor(Math.random() * CHAT_DEFAULT.length)];
+}
 
 export async function handle(text) {
   const [cmd, ...rest] = text.split(/\s+/);
@@ -28,6 +48,8 @@ export async function handle(text) {
   if (cmd === "조직") return orgCommand(rest);
   if (cmd === "부서") return renameDept(rest[0], rest[1], loadEvents, saveEvent);
   if (cmd === "인사" || cmd === "도움말") return (await loadOrg()).setupDone ? HELP : greeting();
+  if (cmd === "컴냥아" || cmd === "컴냥" || cmd === "냥") return chat(arg);
+  if (cmd === "버그" || cmd === "신고") return "버그 신고는 qwp1@kakao.com 로 부탁한다냥 🐛 뭐 쳤는데 뭐가 나왔는지 같이 보내주면 최고다냥!";
 
   if (cmd === "행사") return "📋 행사 목록 (짧은 이름으로 부르면 된다냥)\n" + loadEvents().map((e) => `• /${e.short} — ${e.name} (${e.when})`).join("\n");
 

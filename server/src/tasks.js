@@ -103,7 +103,7 @@ export async function formatReminder(today = fmt(new Date())) {
       "",
       missions(e),
       "",
-      `다들 오늘 텐션 올려서 재밌게 진행하고 오라냥! 아, 그리고 뭣보다 다들 간 건강 잘 챙기고 무사 귀환해라냥 ㅎㅎ 🍻🐾`,
+      e.ddayOutro || `다들 오늘 텐션 올려서 재밌게 진행하고 오라냥! 아, 그리고 뭣보다 다들 간 건강 잘 챙기고 무사 귀환해라냥 ㅎㅎ 🍻🐾`,
     ].join("\n"));
   }
   return msgs;
@@ -132,7 +132,7 @@ export async function confirmEvent(e, date, place) {
   const where = place && place !== "미정" ? ` (${place})` : "";
   if (e.purchases?.length) {
     // 새터·MT처럼 장보기가 큰 행사: 떡밥만 툭
-    return `오예! ${kdate(date)} ${e.short}${where} 날짜 픽스됐다냥! 🎉 장소 알아보느라 다들 고생했다냥.\n나중에 행사 다가와서 쿠팡 털거나 마트 장보러 갈 때, 작년에 뭐뭐 샀는지 리스트 필요하면 언제든 나를 부르라냥.\n👉 입력: /${e.short} 구매목록\n그럼 다들 남은 준비도 서로 의지하면서 파이팅이다냥! 🐾`;
+    return `${kdate(date)} ${e.short}${where} 캘린더에 딱 박아뒀다냥! 📅 장소 알아보느라 다들 고생했다냥.\n나중에 행사 다가와서 쿠팡 털거나 마트 장보러 갈 때, 작년에 뭐뭐 샀는지 리스트 필요하면 언제든 나를 부르라냥.\n👉 입력: /${e.short} 구매목록\n그럼 다들 남은 준비도 서로 의지하면서 파이팅이다냥! 🐾`;
   }
-  return `오예! ${kdate(date)} ${e.short}${where} 캘린더에 딱 박아뒀다냥! 🎉 회의하면서 역할 분담은 다들 잘 정했겠지? 준비 과정이 쪼금 힘들어도 서로서로 의지하면서 잘 해보자냥! 냥이가 뒤에서 팍팍 응원한다냥~ 🐾\n(챙길 거 한 번에 보려면 /${e.short} 할일)`;
+  return `${kdate(date)} ${e.short}${where} 캘린더에 딱 박아뒀다냥! 📅 회의하면서 역할 분담은 다들 잘 정했겠지? 준비 과정이 쪼금 힘들어도 서로서로 의지하면서 잘 해보자냥! 냥이가 뒤에서 팍팍 응원한다냥~ 🐾\n(챙길 거 한 번에 보려면 /${e.short} 할일)`;
 }
