@@ -19,22 +19,22 @@ const HELP = [
   "/행사 — 행사 목록",
 ].join("\n");
 
-export function handle(text) {
+export async function handle(text) {
   const [cmd, ...rest] = text.split(/\s+/);
   const arg = rest.join(" ");
 
-  if (!cmd) return loadOrg().setupDone ? HELP : "아직 준비가 안 됐다냥! 먼저 /시작 <연도> <학생회 이름> 으로 알려달라냥 🐾";
+  if (!cmd) return (await loadOrg()).setupDone ? HELP : "아직 준비가 안 됐다냥! 먼저 /시작 <연도> <학생회 이름> 으로 알려달라냥 🐾";
   if (cmd === "시작") return setup(rest);
   if (cmd === "조직") return orgCommand(rest);
   if (cmd === "부서") return renameDept(rest[0], rest[1], loadEvents, saveEvent);
-  if (cmd === "인사" || cmd === "도움말") return loadOrg().setupDone ? HELP : greeting();
+  if (cmd === "인사" || cmd === "도움말") return (await loadOrg()).setupDone ? HELP : greeting();
 
   if (cmd === "행사") return "📋 행사 목록 (짧은 이름으로 부르면 된다냥)\n" + loadEvents().map((e) => `• /${e.short} — ${e.name} (${e.when})`).join("\n");
 
   if (cmd === "일정") {
     const today = fmt(new Date());
     const events = Object.fromEntries(loadEvents().map((e) => [e.id, e]));
-    const rows = loadSchedule().filter((s) => events[s.event]).map((s) => {
+    const rows = (await loadSchedule()).filter((s) => events[s.event]).map((s) => {
       const e = events[s.event];
       const d = s.date ? `${s.date} @ ${s.place || "미정"}` : "날짜 미정";
       const m = s.meetings?.length ? ` / 회의 ${s.meetings.join(", ")}` : "";
@@ -71,8 +71,8 @@ export function handle(text) {
   return eventSub(e, sub, alias);
 }
 
-function eventBrief(e, alias) {
-  const s = getSchedule(e.id);
+async function eventBrief(e, alias) {
+  const s = await getSchedule(e.id);
   const lines = [`🐱 ${e.name}`, e.briefing || "", `언제: ${e.when}`];
   if (e.proactive === false && e.handover?.length) {
     lines.push("", "📝 작년엔 이랬다냥:", ...e.handover.map((h) => `  • ${h}`));
@@ -100,7 +100,7 @@ function taskList(e) {
 ` + checklist(e);
 }
 
-function eventSub(e, rest, alias) {
+async function eventSub(e, rest, alias) {
   const sub = rest[0];
   const joined = rest.join(" ");
 

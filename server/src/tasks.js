@@ -3,7 +3,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEvents, loadSchedule, saveSchedule } from "./data.js";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
+const ROOT = process.env.DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 
 export const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (dateStr, n) => { const d = new Date(dateStr + "T00:00:00"); d.setDate(d.getDate() + n); return d; };
@@ -12,17 +12,17 @@ const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
 
 
 /** schedule.json 항목 찾기/만들기: { event, date|null, place, estimated, meetings[] } */
-export function getSchedule(eventId, create = false) {
-  const list = loadSchedule();
+export async function getSchedule(eventId, create = false) {
+  const list = await loadSchedule();
   let s = list.find((x) => x.event === eventId);
-  if (!s && create) { s = { event: eventId, date: null, place: null, meetings: [] }; list.push(s); saveSchedule(list); }
+  if (!s && create) { s = { event: eventId, date: null, place: null, meetings: [] }; list.push(s); await saveSchedule(list); }
   return s;
 }
-export function updateSchedule(eventId, patch) {
-  const list = loadSchedule();
+export async function updateSchedule(eventId, patch) {
+  const list = await loadSchedule();
   let s = list.find((x) => x.event === eventId);
   if (!s) { s = { event: eventId, date: null, place: null, meetings: [] }; list.push(s); }
-  Object.assign(s, patch); saveSchedule(list); return s;
+  Object.assign(s, patch); await saveSchedule(list); return s;
 }
 
 /** 확정 날짜 없으면 typical(MM-DD)로 올해/내년 예상 날짜 */
@@ -36,8 +36,8 @@ export function effectiveDate(e, s, today) {
 }
 
 /** 모든 할 일(날짜 붙은). 확정 전 행사는 '회의 언제' 프롬프트만 */
-export function allTasks(today = fmt(new Date())) {
-  const sched = Object.fromEntries(loadSchedule().map((s) => [s.event, s]));
+export async function allTasks(today = fmt(new Date())) {
+  const sched = Object.fromEntries((await loadSchedule()).map((s) => [s.event, s]));
   const out = [];
   for (const e of loadEvents()) {
     const s = sched[e.id];
@@ -57,9 +57,9 @@ export function allTasks(today = fmt(new Date())) {
 }
 
 /** 오늘 회의인 행사들 */
-export function meetingsToday(today) {
+export async function meetingsToday(today) {
   const events = Object.fromEntries(loadEvents().map((e) => [e.id, e]));
-  return loadSchedule().filter((s) => (s.meetings || []).includes(today) && events[s.event]).map((s) => events[s.event]);
+  return (await loadSchedule()).filter((s) => (s.meetings || []).includes(today) && events[s.event]).map((s) => events[s.event]);
 }
 
 export function formatAgenda(e, prefix = "") {
@@ -87,14 +87,14 @@ function missions(e) {
 }
 
 /** 아침 메시지: ① 회의 찌르기(1회) ② 회의날 안건 ③ 행사 당일 미션. 그 외엔 조용히. */
-export function formatReminder(today = fmt(new Date())) {
+export async function formatReminder(today = fmt(new Date())) {
   const msgs = [];
-  for (const e of meetingsToday(today)) msgs.push(formatMeetingDay(e));
+  for (const e of await meetingsToday(today)) msgs.push(formatMeetingDay(e));
 
-  for (const x of allTasks(today).filter((x) => x.kind === "meeting" && x.due === today))
+  for (const x of (await allTasks(today)).filter((x) => x.kind === "meeting" && x.due === today))
     msgs.push(`슬슬 ${x.short} 준비할 때가 온 것 같다냥! 🐾 첫 회의 날짜 정해지면 나한테 쓱 알려주라냥~\n👉 /${x.short} 회의 YYYY-MM-DD`);
 
-  for (const s of loadSchedule()) {
+  for (const s of await loadSchedule()) {
     if (s.date !== today) continue;
     const e = loadEvents().find((e) => e.id === s.event); if (!e) continue;
     msgs.push([
@@ -116,19 +116,19 @@ export function checklist(e) {
 }
 
 /** 회의 날짜 등록 (여러 행사 동시 가능) */
-export function addMeeting(events, date) {
+export async function addMeeting(events, date) {
   for (const e of events) {
-    const s = getSchedule(e.id, true);
+    const s = await getSchedule(e.id, true);
     if (!s.meetings.includes(date)) s.meetings.push(date);
-    updateSchedule(e.id, { meetings: s.meetings.sort() });
+    await updateSchedule(e.id, { meetings: s.meetings.sort() });
   }
   const names = events.map((e) => e.short).join("·");
   return `오케이! ${kdate(date)} ${names} 회의 적어뒀다냥 📅 그날 아침에 작년 안건 들고 오겠다냥~ 🐾`;
 }
 
 /** 행사 날짜·장소 확정 */
-export function confirmEvent(e, date, place) {
-  updateSchedule(e.id, { date, place: place || "미정" });
+export async function confirmEvent(e, date, place) {
+  await updateSchedule(e.id, { date, place: place || "미정" });
   const where = place && place !== "미정" ? ` (${place})` : "";
   if (e.purchases?.length) {
     // 새터·MT처럼 장보기가 큰 행사: 떡밥만 툭

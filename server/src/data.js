@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readState, writeState } from "./storage.js";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
+const ROOT = process.env.DATA_DIR || join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 
 export function loadEvents() {
   const dir = join(ROOT, "events");
@@ -42,16 +43,16 @@ export function matchEvent(tokens) {
   return null;
 }
 
-export function loadSchedule() {
-  return JSON.parse(readFileSync(join(ROOT, "schedule.json"), "utf8"));
+export async function loadSchedule() {
+  return readState("schedule.json", []);
 }
 
 export function loadBudget() {
   return JSON.parse(readFileSync(join(ROOT, "budget-2026.json"), "utf8"));
 }
 
-export function saveSchedule(list) {
-  writeFileSync(join(ROOT, "schedule.json"), JSON.stringify(list, null, 2));
+export async function saveSchedule(list) {
+  await writeState("schedule.json", list);
 }
 
 export function saveEvent(e) {

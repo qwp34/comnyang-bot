@@ -8,6 +8,6 @@ createServer((req, res) => {
   req.on("end", () => {
     const params = body ? JSON.parse(body) : {};
     res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify(main(params)));
+    main(params).then((out) => res.end(JSON.stringify(out)));
   });
 }).listen(3000, () => console.log("컴냥 서버 대기 중 → http://localhost:3000"));

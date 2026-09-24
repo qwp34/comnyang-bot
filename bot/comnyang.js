@@ -4,7 +4,8 @@
  * 2) 매일 아침 REMIND_HOUR시에 서버에 리마인더 물어보고, 있으면 단톡방에 선톡
  * 로직/데이터는 전부 server/ 에 있음. 여기선 최대한 아무것도 하지 않기.
  */
-const SERVER_URL = "https://YOUR-CLOUD-FUNCTIONS-URL/comnyang"; // TODO
+const SERVER_URL = "https://gd511rphjy.apigw.ntruss.com/bot/v1/comnyang?blocking=true&result=true"; // API Gateway Invoke URL + 동기 옵션
+const BOT_TOKEN = "CHANGE-ME";                                  // 서버 기본 파라미터 BOT_TOKEN 과 같게
 const ROOM = "컴퓨터공학부 학생회";   // 반응할 방 이름 (정확히)
 const PREFIX = "/";
 const REMIND_HOUR = 9;                // 아침 9시
@@ -12,7 +13,7 @@ const REMIND_HOUR = 9;                // 아침 9시
 function post(body) {
   const res = org.jsoup.Jsoup.connect(SERVER_URL)
     .header("Content-Type", "application/json")
-    .requestBody(JSON.stringify(body))
+    .requestBody(JSON.stringify(Object.assign({ token: BOT_TOKEN }, body)))
     .ignoreContentType(true).timeout(8000).post().body().text();
   return JSON.parse(res);
 }

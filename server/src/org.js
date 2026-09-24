@@ -1,9 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-const FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "data", "org.json");
-export function loadOrg() { return JSON.parse(readFileSync(FILE, "utf8")); }
-export function saveOrg(o) { writeFileSync(FILE, JSON.stringify(o, null, 2)); }
+import { readState, writeState } from "./storage.js";
+const DEFAULT_ROLES = ["학회장","부학회장","대의원","여학우부장","사무부장","사무차장","기획부장","기획차장","홍보부장","홍보차장","체육부장","체육차장","정보부장","복지부장"];
+const EMPTY = () => ({ year: null, name: null, roles: Object.fromEntries(DEFAULT_ROLES.map((r) => [r, ""])), setupDone: false });
+export async function loadOrg() { return readState("org.json", EMPTY()); }
+export async function saveOrg(o) { await writeState("org.json", o); }
 
 /** 부서명 → 담당자 이름 (있으면 "홍보부(김OO)" 없으면 "홍보부") */
 export function who(dept) {
@@ -12,8 +11,8 @@ export function who(dept) {
   return n ? `${dept}(${n})` : dept;
 }
 
-export function greeting() {
-  const o = loadOrg();
+export async function greeting() {
+  const o = await loadOrg();
   const team = o.name ? `${o.name} 여러분` : "여러분";
   return [
     `${team} 잘 부탁한다냥~ 🐱`,
@@ -30,17 +29,17 @@ export function greeting() {
 }
 
 /** /시작 2027 시너지 */
-export function setup(args) {
+export async function setup(args) {
   const [year, ...rest] = args;
   const name = rest.join(" ");
   if (!/^\d{4}$/.test(year || "") || !name) return "형식: /시작 <연도> <학생회 이름>  예) /시작 2027 시너지";
-  const o = loadOrg(); o.year = Number(year); o.name = name; o.setupDone = true; saveOrg(o);
+  const o = await loadOrg(); o.year = Number(year); o.name = name; o.setupDone = true; await saveOrg(o);
   return greeting();
 }
 
 /** /조직  |  /조직 <직책> <이름> */
-export function orgCommand(args) {
-  const o = loadOrg();
+export async function orgCommand(args) {
+  const o = await loadOrg();
   if (!args.length) {
     const lines = Object.entries(o.roles).map(([r, n]) => `• ${r}: ${n || "-"}`);
     // 부서별로 부장·차장 한 줄에
@@ -61,27 +60,27 @@ export function orgCommand(args) {
   if (role === "추가") {
     if (!name) return "형식: /조직 추가 <직책>  예) /조직 추가 문화차장";
     if (name in o.roles) return `${name}은 이미 있다냥`;
-    o.roles[name] = ""; saveOrg(o);
+    o.roles[name] = ""; await saveOrg(o);
     return `✅ 직책 '${name}' 추가했다냥. 이름은 /조직 ${name} 홍길동`;
   }
   if (role === "삭제") {
     if (!(name in o.roles)) return `'${name}' 직책이 없다냥`;
-    delete o.roles[name]; saveOrg(o);
+    delete o.roles[name]; await saveOrg(o);
     return `🗑 직책 '${name}' 없앴다냥`;
   }
   if (role === "완료") {
-    o.orgDone = true; saveOrg(o);
+    o.orgDone = true; await saveOrg(o);
     const filled = Object.entries(o.roles).filter(([, n]) => n).map(([r, n]) => `${r} ${n}`).join(", ");
     return `🏛 조직도 등록 끝! (${filled || "아직 비어있음"})\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\n그 뒤로는 행사마다 회의 언제 할지 내가 먼저 물어보겠다냥 🐾 (매일 잔소리는 안 한다냥)`;
   }
   if (!(role in o.roles)) return `'${role}' 직책이 없다냥. 가능: ${Object.keys(o.roles).join(", ")}`;
   if (!name) return `형식: /조직 ${role} <이름>`;
-  o.roles[role] = name; saveOrg(o);
+  o.roles[role] = name; await saveOrg(o);
   return `✅ ${role} = ${name} 등록했다냥!`;
 }
 
 /** /부서 기획부 문화부 — 모든 행사 할 일의 부서명을 바꾸고 조직도 직책도 따라 바꿈 */
-export function renameDept(from, to, loadEvents, saveEvent) {
+export async function renameDept(from, to, loadEvents, saveEvent) {
   if (!from || !to) return "형식: /부서 <기존 부서> <새 부서>  예) /부서 기획부 문화부";
   let n = 0;
   for (const e of loadEvents()) {
@@ -89,11 +88,11 @@ export function renameDept(from, to, loadEvents, saveEvent) {
     for (const t of e.tasks || []) if (t.dept === from) { t.dept = to; changed = true; n++; }
     if (changed) saveEvent(e);
   }
-  const o = loadOrg();
+  const o = await loadOrg();
   const stem = (s) => s.replace(/부$/, "");
   for (const r of Object.keys(o.roles)) {
     if (r.startsWith(stem(from))) { const nr = r.replace(stem(from), stem(to)); o.roles[nr] = o.roles[r]; delete o.roles[r]; }
   }
-  saveOrg(o);
+  await saveOrg(o);
   return `🔁 '${from}' → '${to}' 바꿨다냥 (할 일 ${n}개, 조직도 직책 포함)`;
 }

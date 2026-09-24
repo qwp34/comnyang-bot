@@ -70,8 +70,9 @@ comnyang-bot/
 cd server
 npm install
 npm run dev      # 로컬 테스트: http://localhost:3000
+npm run build    # dist/comnyang.zip → Functions 업로드
 ```
-`.env.example` 을 `.env` 로 복사해서 CLOVA Studio 키 입력.
+배포 순서는 `docs/DEPLOY.md` (Object Storage → Functions → API Gateway → curl 테스트).
 
 ### 데이터 구조
 - `data/org.json` — 연도·학생회 이름·조직도 (봇이 씀).

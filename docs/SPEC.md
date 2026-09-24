@@ -195,7 +195,7 @@
 | `data/org.json` | 연도, 학생회 이름, 직책→이름, setupDone |
 | `data/schedule.json` | `[{ event, date, place, meetings: ["2027-02-12", …] }]` |
 
-> Cloud Functions는 파일 쓰기가 휘발됨. 실배포 시 이 2개는 Object Storage 또는 Cloud DB로 옮긴다 (data.js의 load/save만 갈아끼우면 됨).
+> `server/src/storage.js`: 액션 기본 파라미터에 `NCP_ACCESS_KEY` 가 있으면 Object Storage(`comnyang` 버킷 `state/`), 없으면 로컬 `data/` (개발용). 배포는 `docs/DEPLOY.md`.
 
 ---
 
