@@ -23,7 +23,7 @@ function response(room, msg, sender, isGroupChat, replier) {
   if (msg.indexOf(PREFIX) !== 0) return;
   try {
     const json = post({ room: room, sender: sender, text: msg.slice(PREFIX.length).trim() });
-    if (json.reply) replier.reply(json.reply);
+    if (json.reply) replier.reply(json.reply); // null 이면 아무 말 안 함 (조용히 모드·삐짐)
   } catch (e) {
     replier.reply("컴냥이 서버랑 연결이 안 됐냥 😿\n" + e);
   }

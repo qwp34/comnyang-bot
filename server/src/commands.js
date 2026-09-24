@@ -1,6 +1,6 @@
 import { loadEvents, findEvent, matchEvent, loadSchedule, loadBudget, saveEvent } from "./data.js";
 import { formatAgenda, addMeeting, confirmEvent, getSchedule, checklist, fmt } from "./tasks.js";
-import { loadOrg, greeting, setup, orgCommand, renameDept } from "./org.js";
+import { loadOrg, saveOrg, greeting, setup, orgCommand, renameDept } from "./org.js";
 
 const isDate = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || "");
 const won = (n) => n.toLocaleString("ko-KR") + "원";
@@ -17,7 +17,8 @@ const HELP = [
   "/조직 — 조직도 · /조직 추가 문화차장 · /조직 삭제 정보부장",
   "/부서 기획부 문화부 — 부서 이름 바뀌면 (할 일까지 같이 바뀜)",
   "/행사 — 행사 목록",
-  "/컴냥아 심심해 — 그냥 말 걸기",
+  "/컴냥아 심심해 — 그냥 말 걸기 (너무 자주 부르면 삐진다냥)",
+  "/조용히해 [3일] — 아침 메시지·잡담 멈춤 / /컴냥아 나와 — 해제",
   "",
   "버그 신고는 qwp1@kakao.com 로 부탁한다냥 🐛",
 ].join("\n");
@@ -34,10 +35,31 @@ const CHAT = [
   [/누구|정체|뭐냥/, ["나는 컴퓨터공학부 학생회 치어리더 고양이 컴냥이다냥 🐱 만든 사람은… 비밀이다냥 🤫"]],
 ];
 const CHAT_DEFAULT = ["냥? 🐱", "그렇구나냥. 근데 영수증은 챙겼냥?", "음… 나는 고양이라 잘 모르겠다냥 🐾 /행사 쳐서 일 얘기 하자냥", "냐아앙~ (알아들은 척)", "그건 회의 안건에 넣어보라냥 📝"];
+// 너무 자주 부르면 삐짐 (프로세스 메모리 기준 — 완벽하진 않아도 충분)
+const calls = [];
+let sulkUntil = 0;
 function chat(text) {
+  const now = Date.now();
+  if (now < sulkUntil) return null; // 삐진 동안은 무시
+  calls.push(now); while (calls.length && now - calls[0] > 10 * 60 * 1000) calls.shift();
+  if (calls.length > 6) { sulkUntil = now + 5 * 60 * 1000; calls.length = 0; return "그만 불러라냥 😾 나도 바쁘다냥. 일해라냥!! (5분 동안 삐짐)"; }
   for (const [re, rs] of CHAT) if (re.test(text)) return rs[Math.floor(Math.random() * rs.length)];
   return CHAT_DEFAULT[Math.floor(Math.random() * CHAT_DEFAULT.length)];
 }
+
+const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+async function mute(args) {
+  const m = (args[0] || "").match(/^(\d+)일$/);
+  const days = m ? Number(m[1]) : 1;
+  const o = await loadOrg(); o.muteUntil = day(days); await saveOrg(o);
+  return `…알겠다냥 😶 ${days}일 동안 조용히 있겠다냥. 명령은 계속 되고, 아침 메시지랑 잡담만 쉰다냥.\n다시 부르려면 /컴냥아 나와`;
+}
+async function unmute() {
+  const o = await loadOrg(); if (!o.muteUntil) return "나 원래 안 조용했다냥? 🐱";
+  delete o.muteUntil; await saveOrg(o);
+  return "냥!! 🐱 기다렸다냥. 다시 열심히 응원하겠다냥 🐾";
+}
+export async function isMuted() { const o = await loadOrg(); return o.muteUntil && o.muteUntil >= new Date().toISOString().slice(0, 10); }
 
 export async function handle(text) {
   const [cmd, ...rest] = text.split(/\s+/);
@@ -48,7 +70,12 @@ export async function handle(text) {
   if (cmd === "조직") return orgCommand(rest);
   if (cmd === "부서") return renameDept(rest[0], rest[1], loadEvents, saveEvent);
   if (cmd === "인사" || cmd === "도움말") return (await loadOrg()).setupDone ? HELP : greeting();
-  if (cmd === "컴냥아" || cmd === "컴냥" || cmd === "냥") return chat(arg);
+  if (cmd === "조용히해" || cmd === "조용히" || cmd === "닥쳐") return mute(rest);
+  if (cmd === "컴냥아" || cmd === "컴냥" || cmd === "냥") {
+    if (/나와|돌아와|말해도 ?돼/.test(arg)) return unmute();
+    if (await isMuted()) return null;
+    return chat(arg);
+  }
   if (cmd === "버그" || cmd === "신고") return "버그 신고는 qwp1@kakao.com 로 부탁한다냥 🐛 뭐 쳤는데 뭐가 나왔는지 같이 보내주면 최고다냥!";
 
   if (cmd === "행사") return "📋 행사 목록 (짧은 이름으로 부르면 된다냥)\n" + loadEvents().map((e) => `• /${e.short} — ${e.name} (${e.when})`).join("\n");
