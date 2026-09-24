@@ -71,7 +71,7 @@ export async function orgCommand(args) {
   if (role === "완료") {
     o.orgDone = true; await saveOrg(o);
     const filled = Object.entries(o.roles).filter(([, n]) => n).map(([r, n]) => `${r} ${n}`).join(", ");
-    return `🏛 조직도 등록 끝! (${filled || "아직 비어있음"})\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\n그 뒤로는 행사마다 회의 언제 할지 내가 먼저 물어보겠다냥 🐾 (매일 잔소리는 안 한다냥)`;
+    return `🏛 조직도 등록 끝! (${filled || "아직 비어있음"})\n\n이제 OT 일정을 알려달라냥 (장소 미정이면 미정):\n  /OT 2027-02-10, 409호\n\nOT 회의 때 올해 큰 행사들(새터·개총·체전·MT…) 대략 일정도 잡아두면 좋다냥. 언제든 행사 일정 정해지면 /행사 YYYY-MM-DD, 장소 로 알려달라냥 — 그럼 내가 챙겨주겠다냥 🐾 (매일 잔소리는 안 한다냥)`;
   }
   if (!(role in o.roles)) return `'${role}' 직책이 없다냥. 가능: ${Object.keys(o.roles).join(", ")}`;
   if (!name) return `형식: /조직 ${role} <이름>`;
