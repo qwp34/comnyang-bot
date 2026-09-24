@@ -91,8 +91,19 @@ export async function formatReminder(today = fmt(new Date())) {
   const msgs = [];
   for (const e of await meetingsToday(today)) msgs.push(formatMeetingDay(e));
 
-  for (const x of (await allTasks(today)).filter((x) => x.kind === "meeting" && x.due === today))
-    msgs.push(`슬슬 ${x.short} 준비할 때가 온 것 같다냥! 🐾 첫 회의 날짜 정해지면 나한테 쓱 알려주라냥~\n👉 /${x.short} 회의 YYYY-MM-DD`);
+  const events = loadEvents();
+  const k = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+  for (const x of (await allTasks(today)).filter((x) => x.kind === "meeting" && x.due === today)) {
+    const e = events.find((e) => e.id === x.eventId);
+    const past = (e?.history || []).filter((h) => h.date).slice(-2).reverse()
+      .map((h, i) => `${i === 0 ? "작년" : "재작년"}엔 ${k(h.date)}${h.end ? "~" + k(h.end) : ""}`).join(", ");
+    msgs.push([
+      `슬슬 ${x.short} 준비할 때가 온 것 같다냥! 🐾 ${past ? past + "에 했다냥." : ""} 그 기준이면 지금이 D-${-x.offset}쯤이다냥.`,
+      e?.nudgeNote || "",
+      `첫 회의 날짜 정해지면 나한테 쓱 알려주라냥~`,
+      `👉 /${x.short} 회의 YYYY-MM-DD`,
+    ].filter(Boolean).join("\n"));
+  }
 
   for (const s of await loadSchedule()) {
     if (s.date !== today) continue;
